@@ -4,7 +4,9 @@ members = [
     "crates/freeflow-crypto",
     "crates/freeflow-core",
     "crates/freeflow-daemon",
+    "crates/freeflow-desktop-core",
 ]
+exclude = ["apps/desktop/src-tauri"]
 
 [workspace.package]
 version = "0.1.0"
@@ -38,4 +40,5 @@ x509-parser = "0.16"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
 clap = { version = "4", features = ["derive", "env"] }
+qrcode = { version = "0.14", default-features = false, features = ["svg"] }
 tempfile = "3"
