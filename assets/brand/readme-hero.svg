@@ -1,0 +1,210 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 500" fill="none" role="img" aria-label="FreeFlow encrypted P2P mesh architecture showing Desktop Tray Popup, Always-On Mac mini Blind Replica, and Android App">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1200" y2="500" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0D0D11" />
+      <stop offset="55%" stop-color="#09090B" />
+      <stop offset="100%" stop-color="#0B0E11" />
+    </linearGradient>
+    <radialGradient id="topGlow" cx="50%" cy="0%" r="70%" fx="50%" fy="0%">
+      <stop offset="0%" stop-color="#10B981" stop-opacity="0.20" />
+      <stop offset="60%" stop-color="#10B981" stop-opacity="0.04" />
+      <stop offset="100%" stop-color="#09090B" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="centerGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#34D399" stop-opacity="0.16" />
+      <stop offset="100%" stop-color="#09090B" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="arcMint" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#10B981" />
+      <stop offset="50%" stop-color="#34D399" />
+      <stop offset="100%" stop-color="#6EE7B7" />
+    </linearGradient>
+    <linearGradient id="thumbSky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0F172A" />
+      <stop offset="100%" stop-color="#064E3B" />
+    </linearGradient>
+    <clipPath id="desktopClip">
+      <rect x="44" y="42" width="332" height="416" rx="16" />
+    </clipPath>
+    <clipPath id="thumbDesktopClip">
+      <rect x="74" y="256" width="272" height="72" rx="8" />
+    </clipPath>
+    <clipPath id="thumbAndroidClip">
+      <rect x="876" y="198" width="232" height="74" rx="10" />
+    </clipPath>
+  </defs>
+
+  <!-- Canvas -->
+  <rect x="1" y="1" width="1198" height="498" rx="20" fill="url(#bgGrad)" stroke="#27272A" stroke-width="2" />
+  <rect x="2" y="2" width="1196" height="496" rx="19" fill="url(#topGlow)" />
+
+  <!-- Subtle background dot grid -->
+  <g fill="#27272A" opacity="0.45">
+    <circle cx="420" cy="70" r="1.2" /><circle cx="460" cy="70" r="1.2" /><circle cx="500" cy="70" r="1.2" /><circle cx="540" cy="70" r="1.2" /><circle cx="580" cy="70" r="1.2" /><circle cx="620" cy="70" r="1.2" /><circle cx="660" cy="70" r="1.2" /><circle cx="700" cy="70" r="1.2" /><circle cx="740" cy="70" r="1.2" /><circle cx="780" cy="70" r="1.2" />
+    <circle cx="420" cy="430" r="1.2" /><circle cx="460" cy="430" r="1.2" /><circle cx="500" cy="430" r="1.2" /><circle cx="540" cy="430" r="1.2" /><circle cx="580" cy="430" r="1.2" /><circle cx="620" cy="430" r="1.2" /><circle cx="660" cy="430" r="1.2" /><circle cx="700" cy="430" r="1.2" /><circle cx="740" cy="430" r="1.2" /><circle cx="780" cy="430" r="1.2" />
+  </g>
+
+  <!-- Encrypted QUIC Mesh Arcs -->
+  <circle cx="600" cy="250" r="160" fill="url(#centerGlow)" />
+  <path d="M 376 196 C 428 164, 456 172, 488 206" stroke="url(#arcMint)" stroke-width="3" stroke-linecap="round" opacity="0.85" />
+  <path d="M 488 294 C 456 328, 428 336, 376 304" stroke="#34D399" stroke-width="2" stroke-linecap="round" stroke-dasharray="5 7" opacity="0.45" />
+  <path d="M 712 206 C 744 172, 772 164, 834 196" stroke="url(#arcMint)" stroke-width="3" stroke-linecap="round" opacity="0.85" />
+  <path d="M 834 304 C 772 336, 744 328, 712 294" stroke="#34D399" stroke-width="2" stroke-linecap="round" stroke-dasharray="5 7" opacity="0.45" />
+
+  <!-- Arc endpoint badges -->
+  <circle cx="376" cy="196" r="5" fill="#09090B" stroke="#10B981" stroke-width="2.5" />
+  <circle cx="488" cy="206" r="5" fill="#09090B" stroke="#34D399" stroke-width="2.5" />
+  <circle cx="712" cy="206" r="5" fill="#09090B" stroke="#34D399" stroke-width="2.5" />
+  <circle cx="834" cy="196" r="5" fill="#09090B" stroke="#10B981" stroke-width="2.5" />
+
+  <!-- Arc labels -->
+  <g font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#6EE7B7" text-anchor="middle">
+    <rect x="384" y="144" width="100" height="22" rx="6" fill="#0D1915" stroke="#10B981" stroke-opacity="0.35" />
+    <text x="434" y="159">QUIC · Ed25519</text>
+    <rect x="722" y="144" width="102" height="22" rx="6" fill="#0D1915" stroke="#10B981" stroke-opacity="0.35" />
+    <text x="773" y="159">XChaCha20 E2EE</text>
+  </g>
+
+  <!-- ==================== LEFT: DESKTOP TRAY POPUP ==================== -->
+  <g clip-path="url(#desktopClip)">
+    <rect x="44" y="42" width="332" height="416" rx="16" fill="#0C0C0F" />
+    <rect x="44" y="42" width="332" height="120" fill="url(#topGlow)" opacity="0.8" />
+    <!-- Top Header -->
+    <rect x="44" y="42" width="332" height="50" fill="#101014" />
+    <line x1="44" y1="92" x2="376" y2="92" stroke="#27272A" stroke-width="1" />
+    <!-- Mini Brand Mark -->
+    <rect x="58" y="53" width="28" height="28" rx="7" fill="#121216" stroke="#27272A" stroke-width="1.2" />
+    <path d="M 65 72 C 66 64, 72 60, 79 63" stroke="#34D399" stroke-width="2" stroke-linecap="round" />
+    <circle cx="65" cy="72" r="2.8" fill="#09090B" stroke="#10B981" stroke-width="1.8" />
+    <circle cx="79" cy="63" r="2.8" fill="#09090B" stroke="#34D399" stroke-width="1.8" />
+    <text x="95" y="65" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#F4F4F5">FreeFlow</text>
+    <circle cx="98" cy="77" r="3" fill="#34D399" />
+    <text x="106" y="80" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10.5" fill="#A1A1AA">Connected · 2 peers</text>
+    <!-- Role pill -->
+    <rect x="270" y="55" width="92" height="24" rx="6" fill="#141418" stroke="#27272A" stroke-width="1" />
+    <text x="316" y="71" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10.5" font-weight="500" fill="#D4D4D8" text-anchor="middle">Full Replica</text>
+
+    <!-- Secret Snippet Card -->
+    <rect x="60" y="106" width="300" height="104" rx="12" fill="#121216" stroke="#27272A" stroke-width="1" />
+    <!-- Lock icon -->
+    <rect x="74" y="122" width="11" height="8" rx="2" stroke="#10B981" stroke-width="1.5" />
+    <path d="M 76.5 122 v -2.5 a 3 3 0 0 1 6 0 v 2.5" stroke="#10B981" stroke-width="1.5" />
+    <text x="92" y="129" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#F4F4F5">Secret Snippet</text>
+    <!-- Burn badge -->
+    <rect x="280" y="116" width="66" height="20" rx="5" fill="#F59E0B" fill-opacity="0.14" stroke="#F59E0B" stroke-opacity="0.35" />
+    <text x="313" y="130" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="10" font-weight="500" fill="#FCD34D" text-anchor="middle">Burn 1/3</text>
+    <!-- Redacted token bar -->
+    <rect x="74" y="143" width="272" height="28" rx="6" fill="#09090B" stroke="#27272A" stroke-width="1" />
+    <rect x="84" y="153" width="154" height="8" rx="4" fill="#3F3F46" opacity="0.7" />
+    <rect x="244" y="153" width="44" height="8" rx="4" fill="#27272A" />
+    <circle cx="332" cy="157" r="3" stroke="#71717A" stroke-width="1.3" />
+    <!-- Card actions -->
+    <rect x="74" y="179" width="82" height="22" rx="6" fill="#10B981" fill-opacity="0.16" stroke="#10B981" stroke-opacity="0.35" />
+    <text x="115" y="194" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10.5" font-weight="500" fill="#6EE7B7" text-anchor="middle">Copy · 45s</text>
+    <text x="346" y="194" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="10" fill="#71717A" text-anchor="end">TTL 1h</text>
+
+    <!-- Image Card with E2EE Thumbnail -->
+    <rect x="60" y="222" width="300" height="148" rx="12" fill="#121216" stroke="#27272A" stroke-width="1" />
+    <rect x="74" y="236" width="12" height="10" rx="2" stroke="#10B981" stroke-width="1.4" />
+    <text x="93" y="245" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#F4F4F5">sunset_ridge_raw.png</text>
+    <text x="346" y="245" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="10" fill="#71717A" text-anchor="end">8.42 MiB</text>
+    <g clip-path="url(#thumbDesktopClip)">
+      <rect x="74" y="256" width="272" height="72" fill="url(#thumbSky)" />
+      <circle cx="294" cy="278" r="14" fill="#34D399" fill-opacity="0.30" />
+      <circle cx="294" cy="278" r="7" fill="#6EE7B7" fill-opacity="0.7" />
+      <path d="M 74 316 L 146 284 L 204 306 L 268 274 L 346 314 L 346 328 L 74 328 Z" fill="#09090B" fill-opacity="0.85" />
+      <path d="M 74 324 L 166 298 L 244 316 L 346 292 L 346 328 L 74 328 Z" fill="#10B981" fill-opacity="0.22" />
+    </g>
+    <rect x="74" y="256" width="272" height="72" rx="8" stroke="#27272A" stroke-width="1" />
+    <rect x="266" y="304" width="72" height="17" rx="4" fill="#09090B" fill-opacity="0.82" stroke="#3F3F46" stroke-width="0.8" />
+    <text x="302" y="316" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="9" fill="#E4E4E7" text-anchor="middle">E2EE Preview</text>
+    <rect x="74" y="336" width="88" height="22" rx="6" fill="#10B981" fill-opacity="0.12" stroke="#10B981" stroke-opacity="0.28" />
+    <text x="118" y="351" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10" font-weight="500" fill="#6EE7B7" text-anchor="middle">Cached locally</text>
+    <text x="346" y="351" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="10" fill="#71717A" text-anchor="end">BLAKE3 OK</text>
+
+    <!-- Clipboard Auto-Clear Countdown Banner -->
+    <rect x="60" y="382" width="300" height="36" rx="8" fill="#121216" stroke="#10B981" stroke-opacity="0.4" />
+    <path d="M 76 392 l 6 2 v 4.5 c 0 3.2 -2.6 5.5 -6 6.7 c -3.4 -1.2 -6 -3.5 -6 -6.7 v -4.5 z" stroke="#34D399" stroke-width="1.4" />
+    <text x="90" y="403" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11" font-weight="500" fill="#6EE7B7">Clipboard clears in 38s</text>
+    <rect x="284" y="389" width="66" height="20" rx="5" fill="#10B981" fill-opacity="0.18" />
+    <text x="317" y="403" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10" font-weight="500" fill="#A7F3D0" text-anchor="middle">Clear now</text>
+    <rect x="61" y="415" width="298" height="2.5" rx="1" fill="#27272A" />
+    <rect x="61" y="415" width="242" height="2.5" rx="1" fill="#34D399" />
+
+    <!-- Bottom Caption inside frame -->
+    <line x1="44" y1="428" x2="376" y2="428" stroke="#27272A" stroke-width="1" />
+    <text x="210" y="447" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11" font-weight="500" fill="#A1A1AA" text-anchor="middle">Windows PC &amp; Laptop · Tauri v2 + React</text>
+  </g>
+  <rect x="44" y="42" width="332" height="416" rx="16" stroke="#3F3F46" stroke-width="1.5" />
+
+  <!-- ==================== CENTER: ALWAYS-ON BLIND REPLICA ==================== -->
+  <rect x="488" y="136" width="224" height="228" rx="16" fill="#121216" stroke="#10B981" stroke-opacity="0.45" stroke-width="1.5" />
+  <rect x="488" y="136" width="224" height="58" rx="16" fill="#10B981" fill-opacity="0.06" />
+  <text x="600" y="164" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="14" font-weight="600" fill="#F4F4F5" text-anchor="middle">Mac mini · freeflowd</text>
+  <text x="600" y="182" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="10.5" fill="#34D399" text-anchor="middle">Always-On Blind Replica</text>
+  <line x1="504" y1="196" x2="696" y2="196" stroke="#27272A" stroke-width="1" />
+
+  <!-- Blind Replica Guarantees -->
+  <rect x="506" y="210" width="188" height="30" rx="8" fill="#09090B" stroke="#27272A" stroke-width="1" />
+  <circle cx="520" cy="225" r="3.5" fill="#10B981" />
+  <text x="532" y="229" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11" font-weight="500" fill="#E4E4E7">Zero vault decryption keys</text>
+
+  <rect x="506" y="248" width="188" height="30" rx="8" fill="#09090B" stroke="#27272A" stroke-width="1" />
+  <circle cx="520" cy="263" r="3.5" fill="#34D399" />
+  <text x="532" y="267" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11" font-weight="500" fill="#E4E4E7">1 MiB BLAKE3 chunk mirror</text>
+
+  <rect x="506" y="286" width="188" height="30" rx="8" fill="#09090B" stroke="#27272A" stroke-width="1" />
+  <circle cx="520" cy="301" r="3.5" fill="#6EE7B7" />
+  <text x="532" y="305" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11" font-weight="500" fill="#E4E4E7">24/7 Tailscale offline catch-up</text>
+
+  <text x="600" y="346" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="10.5" fill="#A1A1AA" text-anchor="middle">100.x.y.z:4433 · launchd</text>
+
+  <!-- Mesh Badge Below Center Node -->
+  <rect x="514" y="384" width="172" height="28" rx="8" fill="#121216" stroke="#27272A" stroke-width="1" />
+  <text x="600" y="402" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11" font-weight="500" fill="#D4D4D8" text-anchor="middle">Epoch-Keyed CRDT Event Log</text>
+
+  <!-- ==================== RIGHT: ANDROID JETPACK COMPOSE ==================== -->
+  <rect x="834" y="42" width="316" height="416" rx="28" fill="#141418" stroke="#3F3F46" stroke-width="2" />
+  <rect x="844" y="52" width="296" height="396" rx="22" fill="#09090B" stroke="#27272A" stroke-width="1" />
+  <!-- Status bar -->
+  <text x="868" y="72" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10.5" font-weight="600" fill="#A1A1AA">6:42</text>
+  <circle cx="992" cy="68" r="4" fill="#18181B" stroke="#27272A" stroke-width="1" />
+  <text x="1116" y="72" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10.5" fill="#A1A1AA" text-anchor="end">5G · Tailscale</text>
+
+  <!-- Android Top Header -->
+  <line x1="844" y1="84" x2="1140" y2="84" stroke="#27272A" stroke-width="1" />
+  <text x="862" y="106" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="13.5" font-weight="600" fill="#F4F4F5">FreeFlow</text>
+  <circle cx="865" cy="119" r="3" fill="#34D399" />
+  <text x="874" y="122" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10.5" fill="#A1A1AA">Connected · MacMini</text>
+  <rect x="1032" y="96" width="90" height="22" rx="11" fill="#121216" stroke="#27272A" stroke-width="1" />
+  <text x="1077" y="111" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10" font-weight="500" fill="#6EE7B7" text-anchor="middle">Tiered Sync</text>
+  <line x1="844" y1="132" x2="1140" y2="132" stroke="#27272A" stroke-width="1" />
+
+  <!-- Android Image Card -->
+  <rect x="862" y="146" width="260" height="172" rx="16" fill="#121216" stroke="#27272A" stroke-width="1" />
+  <text x="876" y="168" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#F4F4F5">sunset_ridge_raw.png</text>
+  <text x="876" y="185" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="10" fill="#A1A1AA">8.42 MiB · RemoteOnly</text>
+  <g clip-path="url(#thumbAndroidClip)">
+    <rect x="876" y="198" width="232" height="74" fill="url(#thumbSky)" />
+    <circle cx="1062" cy="220" r="13" fill="#34D399" fill-opacity="0.30" />
+    <circle cx="1062" cy="220" r="6" fill="#6EE7B7" fill-opacity="0.7" />
+    <path d="M 876 260 L 938 228 L 990 250 L 1044 218 L 1108 258 L 1108 272 L 876 272 Z" fill="#09090B" fill-opacity="0.85" />
+    <path d="M 876 268 L 954 244 L 1024 262 L 1108 238 L 1108 272 L 876 272 Z" fill="#10B981" fill-opacity="0.22" />
+  </g>
+  <rect x="876" y="198" width="232" height="74" rx="10" stroke="#27272A" stroke-width="1" />
+  <rect x="876" y="282" width="108" height="24" rx="12" fill="#10B981" fill-opacity="0.16" stroke="#10B981" stroke-opacity="0.35" />
+  <text x="930" y="298" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10.5" font-weight="500" fill="#10B981" text-anchor="middle">Download Blob</text>
+  <rect x="1038" y="282" width="70" height="24" rx="12" fill="#18181D" stroke="#27272A" stroke-width="1" />
+  <text x="1073" y="298" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10.5" font-weight="500" fill="#A1A1AA" text-anchor="middle">Evict</text>
+
+  <!-- Android Sensitive Clipboard Pill -->
+  <rect x="862" y="330" width="260" height="62" rx="14" fill="#121216" stroke="#27272A" stroke-width="1" />
+  <text x="878" y="352" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11.5" font-weight="600" fill="#F4F4F5">Share Sheet &amp; QR Onboarding</text>
+  <text x="878" y="374" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="10" fill="#34D399">EXTRA_IS_SENSITIVE · ZXing SAS</text>
+
+  <!-- Android Bottom Nav -->
+  <line x1="844" y1="406" x2="1140" y2="406" stroke="#27272A" stroke-width="1" />
+  <rect x="845" y="407" width="294" height="40" rx="16" fill="#121216" />
+  <text x="918" y="431" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11" font-weight="600" fill="#10B981" text-anchor="middle">Feed</text>
+  <text x="1066" y="431" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11" font-weight="500" fill="#71717A" text-anchor="middle">Devices</text>
+</svg>
