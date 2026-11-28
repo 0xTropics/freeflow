@@ -5,6 +5,7 @@ members = [
     "crates/freeflow-core",
     "crates/freeflow-daemon",
     "crates/freeflow-desktop-core",
+    "crates/freeflow-ffi",
 ]
 exclude = ["apps/desktop/src-tauri"]
 
@@ -41,4 +42,5 @@ tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
 clap = { version = "4", features = ["derive", "env"] }
 qrcode = { version = "0.14", default-features = false, features = ["svg"] }
+uniffi = { version = "0.28", features = ["cli"] }
 tempfile = "3"

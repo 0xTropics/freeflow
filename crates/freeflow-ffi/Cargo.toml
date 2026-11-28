@@ -1,0 +1,23 @@
+[package]
+name = "freeflow-ffi"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "uniffi-bindgen"
+path = "src/bin/uniffi_bindgen.rs"
+
+[dependencies]
+freeflow-core = { path = "../freeflow-core" }
+freeflow-crypto = { path = "../freeflow-crypto" }
+uniffi.workspace = true
+tokio.workspace = true
+thiserror.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
