@@ -68,12 +68,15 @@ jobs:
           tool: tauri-cli@2
       - name: Build Tauri bundle
         working-directory: apps/desktop/src-tauri
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: cargo tauri build
       - name: Collect desktop installers
         shell: bash
         run: |
           mkdir -p dist-artifacts
-          find apps/desktop/src-tauri/target/release/bundle -type f \( -name "*.msi" -o -name "*.exe" -o -name "*.dmg" \) -exec cp {} dist-artifacts/ \;
+          find apps/desktop/src-tauri/target/release/bundle -type f \( -name "*.msi" -o -name "*.exe" -o -name "*.dmg" -o -name "*.app.tar.gz" -o -name "*.sig" \) -exec cp {} dist-artifacts/ \;
           ls -lh dist-artifacts/
       - uses: actions/upload-artifact@v4
         with:
@@ -129,6 +132,45 @@ jobs:
         with:
           path: release-assets
           merge-multiple: true
+      - name: Generate Tauri latest.json
+        working-directory: release-assets
+        run: |
+          python3 - <<'PY'
+          import datetime, glob, json, os, pathlib
+
+          tag = os.environ["GITHUB_REF_NAME"]
+          version = tag.lstrip("v")
+          repo = os.environ["GITHUB_REPOSITORY"]
+          base_url = f"https://github.com/{repo}/releases/download/{tag}"
+          platforms = {}
+
+          win_sigs = sorted(glob.glob("*-setup.exe.sig")) or sorted(glob.glob("*.msi.sig"))
+          if win_sigs:
+              sig_path = pathlib.Path(win_sigs[0])
+              bin_name = sig_path.name[:-4]
+              platforms["windows-x86_64"] = {
+                  "url": f"{base_url}/{bin_name}",
+                  "signature": sig_path.read_text().strip(),
+              }
+
+          mac_sigs = sorted(glob.glob("*.app.tar.gz.sig"))
+          if mac_sigs:
+              sig_path = pathlib.Path(mac_sigs[0])
+              bin_name = sig_path.name[:-4]
+              platforms["darwin-aarch64"] = {
+                  "url": f"{base_url}/{bin_name}",
+                  "signature": sig_path.read_text().strip(),
+              }
+
+          manifest = {
+              "version": version,
+              "notes": f"FreeFlow {tag} release",
+              "pub_date": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+              "platforms": platforms,
+          }
+          pathlib.Path("latest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+          print("Generated latest.json:", manifest)
+          PY
       - name: Generate SHA256SUMS
         working-directory: release-assets
         run: |

@@ -347,6 +347,41 @@ impl DesktopController {
         build_app_state(node, &cfg).await
     }
 
+    /// Lightweight background sync that avoids decrypting items or encoding thumbnails
+    /// unless vault state or peer presence actually changed.
+    pub async fn sync_background(&self) -> Result<bool, DesktopError> {
+        let guard = self.node.lock().await;
+        let Some(node) = guard.as_ref() else {
+            return Ok(false);
+        };
+
+        let self_id = node.device_id();
+        let before_stats = node.storage_stats()?;
+        let before_online = node
+            .peer_presence()
+            .await
+            .into_iter()
+            .filter(|(id, pr)| *id != self_id && pr.online)
+            .count();
+
+        node.sync_with_peers().await?;
+        let swept = node.sweep_expired().unwrap_or(0);
+
+        let after_stats = node.storage_stats()?;
+        let after_online = node
+            .peer_presence()
+            .await
+            .into_iter()
+            .filter(|(id, pr)| *id != self_id && pr.online)
+            .count();
+
+        Ok(swept > 0
+            || after_stats.event_count != before_stats.event_count
+            || after_stats.active_items != before_stats.active_items
+            || after_stats.local_chunks_count != before_stats.local_chunks_count
+            || after_online != before_online)
+    }
+
     pub async fn clear_clipboard_now(&self) -> Result<(), DesktopError> {
         self.clipboard
             .clear_now()

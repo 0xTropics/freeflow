@@ -1,6 +1,9 @@
+import { getVersion } from "@tauri-apps/api/app";
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { open as openDialog, save as saveDialog } from "@tauri-apps/plugin-dialog";
+import { relaunch } from "@tauri-apps/plugin-process";
+import { check } from "@tauri-apps/plugin-updater";
 import type {
   AppStateDto,
   CopyItemResultDto,
@@ -135,4 +138,40 @@ export const freeflowApi = {
       }
     });
   },
+  async getAppVersion(): Promise<string> {
+    if (!isTauriRuntime()) return "0.1.3";
+    return getVersion();
+  },
+  async checkForUpdate(): Promise<AvailableUpdate | null> {
+    if (!isTauriRuntime()) return null;
+    const update = await check();
+    if (!update) return null;
+    return {
+      version: update.version,
+      body: update.body ?? null,
+      async installAndRelaunch(onProgress?: (pct: number) => void) {
+        let downloaded = 0;
+        let contentLength = 0;
+        await update.downloadAndInstall((event) => {
+          if (event.event === "Started") {
+            contentLength = event.data.contentLength ?? 0;
+          } else if (event.event === "Progress") {
+            downloaded += event.data.chunkLength;
+            if (contentLength > 0 && onProgress) {
+              onProgress(Math.min(100, Math.round((downloaded / contentLength) * 100)));
+            }
+          } else if (event.event === "Finished" && onProgress) {
+            onProgress(100);
+          }
+        });
+        await relaunch();
+      },
+    };
+  },
 };
+
+export interface AvailableUpdate {
+  version: string;
+  body: string | null;
+  installAndRelaunch: (onProgress?: (pct: number) => void) => Promise<void>;
+}

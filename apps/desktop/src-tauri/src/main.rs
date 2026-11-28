@@ -194,6 +194,7 @@ fn toggle_main_window(app: &tauri::AppHandle) {
         } else {
             let _ = win.show();
             let _ = win.set_focus();
+            let _ = app.emit("freeflow://updated", ());
         }
     }
 }
@@ -208,6 +209,14 @@ fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .on_window_event(|window, event| {
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                api.prevent_close();
+                let _ = window.hide();
+            }
+        })
         .setup(|app| {
             let data_dir = app
                 .path()
@@ -227,15 +236,22 @@ fn main() {
                 let _ = boot_handle.emit("freeflow://updated", ());
             });
 
-            // Background mesh sync loop (every 20s)
+            // Lightweight diff-aware background mesh sync loop (every 30s)
             let sync_controller = Arc::clone(&controller);
             let sync_handle = app.handle().clone();
             tauri::async_runtime::spawn(async move {
-                let mut tick = tokio::time::interval(Duration::from_secs(20));
+                let mut tick = tokio::time::interval(Duration::from_secs(30));
+                tick.tick().await;
                 loop {
                     tick.tick().await;
-                    if sync_controller.sync_now().await.is_ok() {
-                        let _ = sync_handle.emit("freeflow://updated", ());
+                    if let Ok(true) = sync_controller.sync_background().await {
+                        let visible = sync_handle
+                            .get_webview_window("main")
+                            .and_then(|w| w.is_visible().ok())
+                            .unwrap_or(false);
+                        if visible {
+                            let _ = sync_handle.emit("freeflow://updated", ());
+                        }
                     }
                 }
             });

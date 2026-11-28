@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { RefreshCw, Settings, ShieldCheck, Smartphone, X, Zap } from "lucide-react";
-import { freeflowApi } from "./api";
+import { ArrowUpCircle, RefreshCw, Settings, ShieldCheck, Smartphone, X, Zap } from "lucide-react";
+import { freeflowApi, type AvailableUpdate } from "./api";
 import { BrandMark } from "./components/BrandMark";
 import { DevicesView } from "./components/DevicesView";
 import { FeedView } from "./components/FeedView";
@@ -16,6 +16,7 @@ export default function App() {
   const [toast, setToast] = useState<{ msg: string; isError: boolean } | null>(null);
   const [syncing, setSyncing] = useState(false);
   const [pendingRecoveryKey, setPendingRecoveryKey] = useState<string | null>(null);
+  const [availableUpdate, setAvailableUpdate] = useState<AvailableUpdate | null>(null);
 
   // Live ticking clipboard auto-clear countdown
   const [clearTotalSecs, setClearTotalSecs] = useState(0);
@@ -40,6 +41,20 @@ export default function App() {
   useEffect(() => {
     void refreshState();
   }, [refreshState]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      void freeflowApi
+        .checkForUpdate()
+        .then((u) => {
+          if (u) setAvailableUpdate(u);
+        })
+        .catch(() => {
+          // Offline or no update manifest published yet; ignore silently.
+        });
+    }, 5000);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     if (clearRemainingSecs <= 0) return;
@@ -170,16 +185,29 @@ export default function App() {
         </div>
 
         {isReady && (
-          <button
-            type="button"
-            onClick={handleSyncClick}
-            disabled={syncing}
-            className="flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#121215] hover:bg-[#1A1A20] border border-white/[0.08] text-[11px] text-zinc-300 transition shrink-0"
-            title="Sync with Tailscale mesh"
-          >
-            <RefreshCw className={`w-3 h-3 ${syncing ? "animate-spin text-emerald-400" : ""}`} />
-            Sync
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            {availableUpdate && (
+              <button
+                type="button"
+                onClick={() => setTab("settings")}
+                className="flex items-center gap-1 px-2 py-1 rounded-md bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-[11px] font-medium text-emerald-300 transition tabular-nums"
+                title={`Update available: v${availableUpdate.version}`}
+              >
+                <ArrowUpCircle className="w-3 h-3" />
+                v{availableUpdate.version}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={handleSyncClick}
+              disabled={syncing}
+              className="flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#121215] hover:bg-[#1A1A20] border border-white/[0.08] text-[11px] text-zinc-300 transition"
+              title="Sync with Tailscale mesh"
+            >
+              <RefreshCw className={`w-3 h-3 ${syncing ? "animate-spin text-emerald-400" : ""}`} />
+              Sync
+            </button>
+          </div>
         )}
       </header>
 
@@ -215,7 +243,13 @@ export default function App() {
             onNotify={notify}
           />
         ) : (
-          <SettingsView state={state} onUpdated={setState} onNotify={notify} />
+          <SettingsView
+            state={state}
+            availableUpdate={availableUpdate}
+            onUpdateFound={setAvailableUpdate}
+            onUpdated={setState}
+            onNotify={notify}
+          />
         )}
       </main>
 

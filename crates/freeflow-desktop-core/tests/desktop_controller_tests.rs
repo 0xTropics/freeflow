@@ -112,6 +112,7 @@ async fn desktop_controller_full_lifecycle_qr_clipboard_burn_and_files() {
 
     controller.delete_item(&file_item.item_id).await.unwrap();
     assert!(controller.get_state().await.unwrap().items.is_empty());
+    assert!(!controller.sync_background().await.unwrap());
 
     controller.shutdown().await;
 }

@@ -700,7 +700,12 @@ impl Storage {
 fn init_schema(conn: &Connection) -> Result<(), CoreError> {
     conn.execute_batch(
         "PRAGMA journal_mode = WAL;
+         PRAGMA synchronous = NORMAL;
          PRAGMA foreign_keys = ON;
+         PRAGMA busy_timeout = 5000;
+         PRAGMA temp_store = MEMORY;
+         PRAGMA cache_size = -8000;
+         PRAGMA wal_autocheckpoint = 1000;
 
          CREATE TABLE IF NOT EXISTS node_meta (
              id INTEGER PRIMARY KEY CHECK (id = 1),
