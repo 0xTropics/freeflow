@@ -13,7 +13,7 @@ exclude = ["apps/desktop/src-tauri"]
 version = "0.1.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
-repository = "https://github.com/tropics/freeflow"
+repository = "https://github.com/0xTropics/freeflow"
 
 [workspace.dependencies]
 ed25519-dalek = { version = "2", features = ["rand_core", "pkcs8", "zeroize"] }

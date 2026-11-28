@@ -1,0 +1,139 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build-daemon:
+    name: freeflowd (${{ matrix.label }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            label: macos-arm64
+            archive: freeflowd-macos-arm64.tar.gz
+          - os: ubuntu-latest
+            label: linux-x86_64
+            archive: freeflowd-linux-x86_64.tar.gz
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --release -p freeflow-daemon
+      - name: Package daemon archive
+        run: |
+          mkdir -p dist-artifacts/pkg
+          cp target/release/freeflowd dist-artifacts/pkg/
+          cp -r deploy/macos dist-artifacts/pkg/deploy-macos
+          tar -czf "dist-artifacts/${{ matrix.archive }}" -C dist-artifacts/pkg .
+          rm -rf dist-artifacts/pkg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: daemon-${{ matrix.label }}
+          path: dist-artifacts/${{ matrix.archive }}
+
+  build-desktop:
+    name: Desktop Installer (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: apps/desktop/package-lock.json
+      - run: npm ci && npm run build
+        working-directory: apps/desktop
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: tauri-cli@2
+      - name: Build Tauri bundle
+        working-directory: apps/desktop/src-tauri
+        run: cargo tauri build
+      - name: Collect desktop installers
+        shell: bash
+        run: |
+          mkdir -p dist-artifacts
+          find apps/desktop/src-tauri/target/release/bundle -type f \( -name "*.msi" -o -name "*.exe" -o -name "*.dmg" \) -exec cp {} dist-artifacts/ \;
+          ls -lh dist-artifacts/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ matrix.os }}
+          path: dist-artifacts/*
+
+  build-android:
+    name: Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+      - uses: Swatinem/rust-cache@v2
+      - uses: android-actions/setup-android@v3
+      - name: Install Android NDK
+        run: |
+          sdkmanager "ndk;27.2.12479018"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-ndk
+      - name: Build Rust FFI for Android ABIs
+        run: cargo ndk -t arm64-v8a -t armeabi-v7a -t x86_64 -o apps/android/app/src/main/jniLibs build --release -p freeflow-ffi
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+      - name: Build sideload-ready APK
+        working-directory: apps/android
+        run: gradle assembleDebug
+      - name: Package APK artifact
+        run: |
+          mkdir -p dist-artifacts
+          cp apps/android/app/build/outputs/apk/debug/app-debug.apk dist-artifacts/freeflow-android-debug.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: dist-artifacts/freeflow-android-debug.apk
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: [build-daemon, build-desktop, build-android]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+      - name: Generate SHA256SUMS
+        working-directory: release-assets
+        run: |
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: release-assets/*
