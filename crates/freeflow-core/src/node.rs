@@ -978,16 +978,27 @@ impl FreeFlowNode {
                 }
             }
             WireRequest::PushEvents { events } => {
-                let (revoked_peers, new_items) = {
+                let (applied, revoked_peers, new_items) = {
                     let storage = self.inner.storage.lock().unwrap();
+                    let before = storage.event_count().unwrap_or(0);
                     let now = unix_now();
                     let outcome = match apply_event_batch(&storage, &events, now) {
                         Ok(o) => o,
                         Err(e) => return WireResponse::Error(e.to_string()),
                     };
+                    let applied = storage.event_count().unwrap_or(before).saturating_sub(before);
                     let _ = refresh_auth_registry(&storage, &self.inner.auth_registry);
-                    outcome
+                    (applied, outcome.0, outcome.1)
                 };
+
+                if applied > 0 {
+                    tracing::info!(
+                        peer = %tls_peer_id.short_id(),
+                        applied_events = applied,
+                        new_items = new_items.len(),
+                        "received pushed events from peer"
+                    );
+                }
 
                 for rev in revoked_peers {
                     self.disconnect_peer(&rev).await;
@@ -1149,12 +1160,22 @@ impl FreeFlowNode {
         if let WireResponse::Events { events } = resp
             && !events.is_empty()
         {
-            let revoked = {
+            let (applied, revoked, new_items) = {
                 let storage = self.inner.storage.lock().unwrap();
-                let (revoked, _) = apply_event_batch(&storage, &events, unix_now())?;
+                let before = storage.event_count().unwrap_or(0);
+                let (revoked, new_items) = apply_event_batch(&storage, &events, unix_now())?;
+                let applied = storage.event_count().unwrap_or(before).saturating_sub(before);
                 refresh_auth_registry(&storage, &self.inner.auth_registry)?;
-                revoked
+                (applied, revoked, new_items)
             };
+            if applied > 0 {
+                tracing::info!(
+                    remote = %conn.remote_address(),
+                    applied_events = applied,
+                    new_items = new_items.len(),
+                    "pulled new events from peer"
+                );
+            }
             for rev in revoked {
                 self.disconnect_peer(&rev).await;
             }
@@ -1266,6 +1287,13 @@ impl FreeFlowNode {
                         &chunk_hash,
                         &bytes,
                     )?;
+                    tracing::info!(
+                        item_id = %item_id,
+                        chunk_index = chunk_idx,
+                        bytes = bytes.len(),
+                        peer = %peer.device_id.short_id(),
+                        "mirrored encrypted chunk"
+                    );
                     fetched = true;
                     break;
                 }

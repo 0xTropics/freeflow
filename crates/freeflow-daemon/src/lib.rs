@@ -5,7 +5,11 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use clap::{Parser, Subcommand, ValueEnum};
-use freeflow_core::{CoreError, FreeFlowNode, NodeStatusSnapshot, PairingPayload, PairingRole, SyncPolicy};
+use freeflow_core::{
+    CoreError, FreeFlowNode, NodeStatusSnapshot, PairingPayload, PairingRole, PeerRole,
+    StorageStats, SyncPolicy,
+};
+use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use tracing::{info, warn};
 
@@ -266,7 +270,8 @@ pub async fn run_cli(cli: Cli) -> Result<(), DaemonError> {
         Commands::Status { json } => {
             let snapshot = FreeFlowNode::inspect_offline(&data_dir)?;
             if json {
-                println!("{}", serde_json::to_string_pretty(&snapshot)?);
+                let out = StatusJsonOutput::from(&snapshot);
+                println!("{}", serde_json::to_string_pretty(&out)?);
             } else {
                 print_status_table(&data_dir, &snapshot);
             }
@@ -355,6 +360,66 @@ fn load_offer(spec: &str) -> Result<PairingPayload, DaemonError> {
         spec.to_string()
     };
     Ok(PairingPayload::from_qr_string(raw.trim())?)
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct StatusJsonOutput {
+    pub vault_id: String,
+    pub device_id: String,
+    pub short_id: String,
+    pub role: PeerRole,
+    pub current_epoch: u64,
+    pub storage: StorageStats,
+    pub peers: Vec<PeerStatusJson>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PeerStatusJson {
+    pub device_id: String,
+    pub short_id: String,
+    pub x25519_pk: String,
+    pub display_name: String,
+    pub role: PeerRole,
+    pub addrs: Vec<String>,
+    pub added_at_unix: i64,
+    pub revoked_at_unix: Option<i64>,
+}
+
+impl From<&NodeStatusSnapshot> for StatusJsonOutput {
+    fn from(snap: &NodeStatusSnapshot) -> Self {
+        Self {
+            vault_id: snap.vault_id.to_string(),
+            device_id: snap.device_id.to_hex(),
+            short_id: snap.device_id.short_id(),
+            role: snap.role,
+            current_epoch: snap.current_epoch,
+            storage: snap.storage,
+            peers: snap
+                .peers
+                .iter()
+                .map(|p| PeerStatusJson {
+                    device_id: p.device_id.to_hex(),
+                    short_id: p.device_id.short_id(),
+                    x25519_pk: bytes_to_hex(&p.x25519_pk),
+                    display_name: p.display_name.clone(),
+                    role: p.role,
+                    addrs: p.addrs.clone(),
+                    added_at_unix: p.added_at_unix,
+                    revoked_at_unix: p.revoked_at_unix,
+                })
+                .collect(),
+        }
+    }
+}
+
+fn bytes_to_hex(bytes: &[u8]) -> String {
+    const HEX: &[u8; 16] = b"0123456789abcdef";
+    let mut out = String::with_capacity(bytes.len() * 2);
+    for &b in bytes {
+        out.push(HEX[(b >> 4) as usize] as char);
+        out.push(HEX[(b & 0x0f) as usize] as char);
+    }
+    out
 }
 
 fn print_status_table(data_dir: &Path, snap: &NodeStatusSnapshot) {

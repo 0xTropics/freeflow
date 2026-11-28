@@ -3,7 +3,8 @@ use std::net::{IpAddr, Ipv4Addr, SocketAddr, UdpSocket};
 use std::process::{Command, Stdio};
 use std::time::Duration;
 
-use freeflow_core::{FreeFlowNode, ItemKind, NodeStatusSnapshot, PairingRole, PeerRole, RetentionPolicy, SyncPolicy};
+use freeflow_core::{FreeFlowNode, ItemKind, PairingRole, PeerRole, RetentionPolicy, SyncPolicy};
+use freeflow_daemon::StatusJsonOutput;
 use tempfile::tempdir;
 
 fn loopback() -> SocketAddr {
@@ -25,6 +26,11 @@ async fn daemon_blind_replica_offline_catchup_and_live_status() {
     let dir_b = tempdir().unwrap();
     let dir_c = tempdir().unwrap();
     let work_dir = tempdir().unwrap();
+
+    // 0. Check reported binary version matches workspace version
+    let ver_out = Command::new(daemon_bin()).arg("--version").output().unwrap();
+    assert!(ver_out.status.success());
+    assert!(String::from_utf8_lossy(&ver_out.stdout).contains("0.1.3"));
 
     // 1. Start Trusted Node A (simulating Windows PC)
     let (node_a, _) = FreeFlowNode::init_vault(
@@ -146,7 +152,7 @@ async fn daemon_blind_replica_offline_catchup_and_live_status() {
     node_a.sync_with_peers().await.unwrap();
 
     // 6. Poll `freeflowd status --json` concurrently with the live daemon
-    let mut synced_snapshot: Option<NodeStatusSnapshot> = None;
+    let mut synced_snapshot: Option<StatusJsonOutput> = None;
     for _ in 0..20 {
         let status_out = Command::new(daemon_bin())
             .args([
@@ -158,7 +164,7 @@ async fn daemon_blind_replica_offline_catchup_and_live_status() {
             .output()
             .unwrap();
         if status_out.status.success() {
-            let snap: NodeStatusSnapshot = serde_json::from_slice(&status_out.stdout).unwrap();
+            let snap: StatusJsonOutput = serde_json::from_slice(&status_out.stdout).unwrap();
             if snap.storage.active_items == 2 && snap.storage.local_chunks_count == 2 {
                 synced_snapshot = Some(snap);
                 break;
@@ -169,6 +175,15 @@ async fn daemon_blind_replica_offline_catchup_and_live_status() {
 
     let snap = synced_snapshot.expect("live freeflowd did not mirror both items + 2 chunks in time");
     assert_eq!(snap.role, PeerRole::BlindReplica);
+    assert_eq!(snap.device_id.len(), 64);
+    assert!(snap.device_id.chars().all(|c| c.is_ascii_hexdigit()));
+    assert!(!snap.peers.is_empty());
+    for peer in &snap.peers {
+        assert_eq!(peer.device_id.len(), 64);
+        assert!(peer.device_id.chars().all(|c| c.is_ascii_hexdigit()));
+        assert_eq!(peer.x25519_pk.len(), 64);
+        assert!(peer.x25519_pk.chars().all(|c| c.is_ascii_hexdigit()));
+    }
 
     // 7. Take Node A offline; only live `freeflowd` Blind Replica remains
     node_a.shutdown().await;
