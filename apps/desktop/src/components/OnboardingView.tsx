@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { KeyRound, PlusCircle, QrCode } from "lucide-react";
+import { Check, Copy, KeyRound, PlusCircle, QrCode } from "lucide-react";
 import { freeflowApi } from "../api";
 import type { AppStateDto } from "../types";
 import { BrandMark } from "./BrandMark";
@@ -8,6 +8,9 @@ interface Props {
   initialDeviceName: string;
   initialBindAddr: string;
   initialAdvertiseAddr: string;
+  pendingRecoveryKey: string | null;
+  onRecoveryKeyCreated: (recoveryKey: string, state: AppStateDto) => void;
+  onRecoveryConfirmed: () => void;
   onReady: (state: AppStateDto) => void;
   onNotify: (msg: string, isError?: boolean) => void;
 }
@@ -16,6 +19,9 @@ export function OnboardingView({
   initialDeviceName,
   initialBindAddr,
   initialAdvertiseAddr,
+  pendingRecoveryKey,
+  onRecoveryKeyCreated,
+  onRecoveryConfirmed,
   onReady,
   onNotify,
 }: Props) {
@@ -26,9 +32,8 @@ export function OnboardingView({
   const [offerJson, setOfferJson] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const [recoveryKey, setRecoveryKey] = useState<string | null>(null);
-  const [pendingState, setPendingState] = useState<AppStateDto | null>(null);
   const [ackRecovery, setAckRecovery] = useState(false);
+  const [copiedKey, setCopiedKey] = useState(false);
 
   async function handleCreate() {
     setBusy(true);
@@ -38,8 +43,9 @@ export function OnboardingView({
         bindAddr,
         advertiseAddr || undefined,
       );
-      setRecoveryKey(res.recoveryKey);
-      setPendingState(res.state);
+      setAckRecovery(false);
+      setCopiedKey(false);
+      onRecoveryKeyCreated(res.recoveryKey, res.state);
     } catch (err) {
       onNotify(String(err), true);
     } finally {
@@ -69,7 +75,19 @@ export function OnboardingView({
     }
   }
 
-  if (recoveryKey && pendingState) {
+  async function handleCopyKey() {
+    if (!pendingRecoveryKey) return;
+    try {
+      await navigator.clipboard.writeText(pendingRecoveryKey);
+      setCopiedKey(true);
+      onNotify("Recovery key copied to clipboard");
+      window.setTimeout(() => setCopiedKey(false), 2500);
+    } catch (err) {
+      onNotify(String(err), true);
+    }
+  }
+
+  if (pendingRecoveryKey) {
     return (
       <div className="p-5 space-y-4">
         <div className="flex items-center gap-2 text-emerald-400">
@@ -77,12 +95,29 @@ export function OnboardingView({
           <h2 className="text-sm font-semibold tracking-tight">Save Your One-Time Recovery Key</h2>
         </div>
         <p className="text-xs text-zinc-400 leading-relaxed">
-          FreeFlow is zero-knowledge E2EE. Print or store this checksummed recovery key offline.
-          It cannot be recovered or displayed again.
+          FreeFlow is zero-knowledge E2EE. Save this checksummed recovery key in your password
+          manager or offline backup. It cannot be displayed again once dismissed.
         </p>
         <div className="p-3 rounded-lg bg-[#121215] border border-emerald-500/35 font-mono text-xs text-emerald-300 break-all select-all">
-          {recoveryKey}
+          {pendingRecoveryKey}
         </div>
+        <button
+          type="button"
+          onClick={handleCopyKey}
+          className="w-full py-2 rounded-lg bg-[#141418] hover:bg-[#1C1C22] border border-white/[0.08] text-zinc-200 font-medium text-xs transition flex items-center justify-center gap-1.5"
+        >
+          {copiedKey ? (
+            <>
+              <Check className="w-3.5 h-3.5 text-emerald-400" />
+              Copied to Clipboard
+            </>
+          ) : (
+            <>
+              <Copy className="w-3.5 h-3.5" />
+              Copy Recovery Key
+            </>
+          )}
+        </button>
         <label className="flex items-start gap-2.5 text-xs text-zinc-300 cursor-pointer">
           <input
             type="checkbox"
@@ -94,7 +129,7 @@ export function OnboardingView({
         </label>
         <button
           disabled={!ackRecovery}
-          onClick={() => onReady(pendingState)}
+          onClick={onRecoveryConfirmed}
           className="w-full py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 disabled:opacity-35 text-zinc-950 font-semibold text-xs transition"
         >
           Open Encrypted Feed

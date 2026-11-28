@@ -15,6 +15,7 @@ export default function App() {
   const [tab, setTab] = useState<Tab>("feed");
   const [toast, setToast] = useState<{ msg: string; isError: boolean } | null>(null);
   const [syncing, setSyncing] = useState(false);
+  const [pendingRecoveryKey, setPendingRecoveryKey] = useState<string | null>(null);
 
   // Live ticking clipboard auto-clear countdown
   const [clearTotalSecs, setClearTotalSecs] = useState(0);
@@ -128,6 +129,8 @@ export default function App() {
     );
   }
 
+  const isReady = state.initialized && !pendingRecoveryKey;
+
   const presenceLabel =
     state.connectedPeersCount === 0
       ? "Standby · Local"
@@ -149,7 +152,7 @@ export default function App() {
           <BrandMark className="w-7 h-7 shrink-0" />
           <div className="min-w-0">
             <div className="text-xs font-semibold tracking-tight leading-none">FreeFlow</div>
-            {state.initialized ? (
+            {isReady ? (
               <div className="flex items-center gap-1.5 mt-1">
                 <span
                   className={`w-1.5 h-1.5 rounded-full shrink-0 ${
@@ -166,7 +169,7 @@ export default function App() {
           </div>
         </div>
 
-        {state.initialized && (
+        {isReady && (
           <button
             type="button"
             onClick={handleSyncClick}
@@ -182,11 +185,17 @@ export default function App() {
 
       {/* Main Content */}
       <main className="flex-1 min-h-0">
-        {!state.initialized ? (
+        {!isReady ? (
           <OnboardingView
             initialDeviceName={state.deviceName}
             initialBindAddr={state.bindAddr}
             initialAdvertiseAddr={state.advertiseAddrs[0] ?? ""}
+            pendingRecoveryKey={pendingRecoveryKey}
+            onRecoveryKeyCreated={(key, next) => {
+              setPendingRecoveryKey(key);
+              setState(next);
+            }}
+            onRecoveryConfirmed={() => setPendingRecoveryKey(null)}
             onReady={(next) => setState(next)}
             onNotify={notify}
           />
@@ -252,7 +261,7 @@ export default function App() {
       )}
 
       {/* Bottom Tab Bar */}
-      {state.initialized && (
+      {isReady && (
         <nav className="grid grid-cols-3 border-t border-white/[0.07] bg-[#09090B]">
           <button
             type="button"

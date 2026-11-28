@@ -248,7 +248,8 @@ fn main() {
             let menu = Menu::with_items(app, &[&show_item, &clip_item, &sync_item, &quit_item])?;
 
             let tray_controller = Arc::clone(&controller);
-            TrayIconBuilder::new()
+            let mut tray_builder = TrayIconBuilder::new()
+                .tooltip("FreeFlow")
                 .menu(&menu)
                 .on_menu_event(move |app_handle, event| match event.id.as_ref() {
                     "toggle" => toggle_main_window(app_handle),
@@ -289,8 +290,13 @@ fn main() {
                     {
                         toggle_main_window(tray.app_handle());
                     }
-                })
-                .build(app)?;
+                });
+
+            if let Some(icon) = app.default_window_icon() {
+                tray_builder = tray_builder.icon(icon.clone());
+            }
+
+            tray_builder.build(app)?;
 
             // Global hotkey: Ctrl+Shift+C (Windows) / Cmd+Shift+C (macOS)
             let shortcut = Shortcut::new(Some(Modifiers::SUPER | Modifiers::SHIFT), Code::KeyC);
