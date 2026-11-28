@@ -6,6 +6,28 @@
   color-scheme: dark;
 }
 
+body {
+  font-family:
+    "Inter Variable",
+    Inter,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.font-mono,
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+svg.lucide {
+  stroke-width: 1.75;
+}
+
 ::-webkit-scrollbar {
   width: 5px;
 }
