@@ -25,8 +25,8 @@ use uuid::Uuid;
 use crate::error::CoreError;
 use crate::model::{
     CopyOutcome, EventPayload, EventSignature, FeedItemView, ItemKind, ItemMetadata,
-    NodeStatusSnapshot, PeerRecord, PeerRole, RetentionPolicy, SignedEvent, StorageStats,
-    SyncPolicy,
+    NodeStatusSnapshot, PeerPresence, PeerRecord, PeerRole, RetentionPolicy, SignedEvent,
+    StorageStats, SyncPolicy,
 };
 use crate::state::{EVENT_SIGNATURE_DOMAIN, apply_event};
 use crate::storage::Storage;
@@ -48,6 +48,7 @@ struct NodeInner {
     advertise_addrs: Vec<String>,
     auth_registry: Arc<RwLock<PeerAuthRegistry>>,
     connections: AsyncMutex<HashMap<DeviceId, Vec<Connection>>>,
+    last_seen: Mutex<HashMap<DeviceId, i64>>,
     accept_task: Mutex<Option<JoinHandle<()>>>,
 }
 
@@ -353,6 +354,38 @@ impl FreeFlowNode {
         self.inner.storage.lock().unwrap().list_peers()
     }
 
+    pub async fn peer_presence(&self) -> HashMap<DeviceId, PeerPresence> {
+        let mut conns = self.inner.connections.lock().await;
+        let seen_snapshot = self.inner.last_seen.lock().unwrap().clone();
+        let peers = self
+            .inner
+            .storage
+            .lock()
+            .unwrap()
+            .list_peers()
+            .unwrap_or_default();
+
+        let mut map = HashMap::new();
+        for peer in peers {
+            let online = if let Some(list) = conns.get_mut(&peer.device_id) {
+                list.retain(|c| c.close_reason().is_none());
+                !list.is_empty()
+            } else {
+                false
+            };
+            let last_seen_unix = seen_snapshot.get(&peer.device_id).copied();
+            map.insert(
+                peer.device_id,
+                PeerPresence {
+                    device_id: peer.device_id,
+                    online,
+                    last_seen_unix,
+                },
+            );
+        }
+        map
+    }
+
     pub fn storage_stats(&self) -> Result<StorageStats, CoreError> {
         self.inner.storage.lock().unwrap().storage_stats()
     }
@@ -474,12 +507,18 @@ impl FreeFlowNode {
         }
         .to_string();
 
+        let resolved_thumb = match (kind, thumbnail_bytes) {
+            (_, Some(explicit)) => Some(explicit),
+            (ItemKind::Image, None) => crate::thumbnail::generate_image_thumbnail(path),
+            (_, None) => None,
+        };
+
         let metadata = ItemMetadata {
             kind,
             title_or_filename: filename,
             mime_type,
             text_body: None,
-            thumbnail_bytes,
+            thumbnail_bytes: resolved_thumb,
             byte_size: total_len,
             created_at_unix: now,
         };
@@ -848,6 +887,7 @@ impl FreeFlowNode {
             advertise_addrs,
             auth_registry,
             connections: AsyncMutex::new(HashMap::new()),
+            last_seen: Mutex::new(HashMap::new()),
             accept_task: Mutex::new(None),
         });
 
@@ -920,6 +960,7 @@ impl FreeFlowNode {
             conn.close(2u32.into(), b"peer revoked");
             return WireResponse::Error("peer revoked".into());
         }
+        self.mark_peer_seen(tls_peer_id);
 
         match req {
             WireRequest::SyncEvents { known_event_ids } => {
@@ -1282,6 +1323,7 @@ impl FreeFlowNode {
     }
 
     async fn register_connection(&self, peer_id: DeviceId, conn: Connection) {
+        self.mark_peer_seen(peer_id);
         let mut conns = self.inner.connections.lock().await;
         let list = conns.entry(peer_id).or_default();
         list.retain(|c| c.close_reason().is_none());
@@ -1289,6 +1331,14 @@ impl FreeFlowNode {
         if !list.iter().any(|c| c.stable_id() == stable) {
             list.push(conn);
         }
+    }
+
+    fn mark_peer_seen(&self, peer_id: DeviceId) {
+        self.inner
+            .last_seen
+            .lock()
+            .unwrap()
+            .insert(peer_id, unix_now());
     }
 
     fn is_active_peer(&self, peer_id: &DeviceId) -> bool {

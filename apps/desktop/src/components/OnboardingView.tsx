@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { KeyRound, PlusCircle, QrCode, ShieldCheck } from "lucide-react";
+import { KeyRound, PlusCircle, QrCode } from "lucide-react";
 import { freeflowApi } from "../api";
 import type { AppStateDto } from "../types";
+import { BrandMark } from "./BrandMark";
 
 interface Props {
   initialDeviceName: string;
@@ -73,28 +74,28 @@ export function OnboardingView({
       <div className="p-5 space-y-4">
         <div className="flex items-center gap-2 text-emerald-400">
           <KeyRound className="w-5 h-5" />
-          <h2 className="text-base font-semibold">Save Your One-Time Recovery Key</h2>
+          <h2 className="text-sm font-semibold tracking-tight">Save Your One-Time Recovery Key</h2>
         </div>
-        <p className="text-xs text-slate-300 leading-relaxed">
+        <p className="text-xs text-zinc-400 leading-relaxed">
           FreeFlow is zero-knowledge E2EE. Print or store this checksummed recovery key offline.
-          It will not be shown again.
+          It cannot be recovered or displayed again.
         </p>
-        <div className="p-3 rounded-lg bg-slate-900 border border-emerald-500/40 font-mono text-xs text-emerald-300 break-all select-all">
+        <div className="p-3 rounded-lg bg-[#121215] border border-emerald-500/35 font-mono text-xs text-emerald-300 break-all select-all">
           {recoveryKey}
         </div>
-        <label className="flex items-start gap-2.5 text-xs text-slate-300 cursor-pointer">
+        <label className="flex items-start gap-2.5 text-xs text-zinc-300 cursor-pointer">
           <input
             type="checkbox"
             checked={ackRecovery}
             onChange={(e) => setAckRecovery(e.target.checked)}
-            className="mt-0.5 rounded border-slate-700 bg-slate-900 text-emerald-500 focus:ring-emerald-500"
+            className="mt-0.5 rounded border-zinc-700 bg-[#121215] text-emerald-500 focus:ring-emerald-500"
           />
           <span>I have safely stored this recovery key offline.</span>
         </label>
         <button
           disabled={!ackRecovery}
           onClick={() => onReady(pendingState)}
-          className="w-full py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-slate-950 font-semibold text-sm transition"
+          className="w-full py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 disabled:opacity-35 text-zinc-950 font-semibold text-xs transition"
         >
           Open Encrypted Feed
         </button>
@@ -104,23 +105,21 @@ export function OnboardingView({
 
   return (
     <div className="p-5 space-y-4">
-      <div className="flex items-center gap-2.5">
-        <div className="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
-          <ShieldCheck className="w-4 h-4" />
-        </div>
+      <div className="flex items-center gap-3">
+        <BrandMark className="w-9 h-9 shrink-0" />
         <div>
-          <h1 className="text-sm font-semibold text-slate-100">Welcome to FreeFlow</h1>
-          <p className="text-[11px] text-slate-400">Zero-cloud E2EE mesh over Tailscale</p>
+          <h1 className="text-sm font-semibold text-zinc-100 tracking-tight">Welcome to FreeFlow</h1>
+          <p className="text-[11px] text-zinc-400">Zero-cloud E2EE mesh over Tailscale</p>
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-1.5 p-1 rounded-lg bg-slate-900 border border-slate-800">
+      <div className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-[#121215] border border-white/[0.07]">
         <button
           onClick={() => setMode("create")}
           className={`flex items-center justify-center gap-1.5 py-1.5 rounded-md text-xs font-medium transition ${
             mode === "create"
-              ? "bg-slate-800 text-slate-100 shadow-sm"
-              : "text-slate-400 hover:text-slate-200"
+              ? "bg-[#1C1C22] text-zinc-100 shadow-sm border border-white/[0.06]"
+              : "text-zinc-400 hover:text-zinc-200"
           }`}
         >
           <PlusCircle className="w-3.5 h-3.5" />
@@ -130,8 +129,8 @@ export function OnboardingView({
           onClick={() => setMode("join")}
           className={`flex items-center justify-center gap-1.5 py-1.5 rounded-md text-xs font-medium transition ${
             mode === "join"
-              ? "bg-slate-800 text-slate-100 shadow-sm"
-              : "text-slate-400 hover:text-slate-200"
+              ? "bg-[#1C1C22] text-zinc-100 shadow-sm border border-white/[0.06]"
+              : "text-zinc-400 hover:text-zinc-200"
           }`}
         >
           <QrCode className="w-3.5 h-3.5" />
@@ -141,44 +140,44 @@ export function OnboardingView({
 
       <div className="space-y-3">
         <div>
-          <label className="block text-[11px] font-medium text-slate-400 mb-1">
+          <label className="block text-[11px] font-medium text-zinc-400 mb-1">
             Device Name
           </label>
           <input
             value={deviceName}
             onChange={(e) => setDeviceName(e.target.value)}
             placeholder="e.g. Windows PC"
-            className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-800 text-xs text-slate-100 focus:outline-none focus:border-emerald-500"
+            className="w-full px-3 py-2 rounded-lg bg-[#121215] border border-white/[0.08] text-xs text-zinc-100 focus:outline-none focus:border-emerald-500/60"
           />
         </div>
 
         <div className="grid grid-cols-2 gap-2">
           <div>
-            <label className="block text-[11px] font-medium text-slate-400 mb-1">
+            <label className="block text-[11px] font-medium text-zinc-400 mb-1">
               Bind Address
             </label>
             <input
               value={bindAddr}
               onChange={(e) => setBindAddr(e.target.value)}
-              className="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-[11px] font-mono text-slate-200 focus:outline-none focus:border-emerald-500"
+              className="w-full px-2.5 py-1.5 rounded-lg bg-[#121215] border border-white/[0.08] text-[11px] font-mono text-zinc-200 focus:outline-none focus:border-emerald-500/60"
             />
           </div>
           <div>
-            <label className="block text-[11px] font-medium text-slate-400 mb-1">
+            <label className="block text-[11px] font-medium text-zinc-400 mb-1">
               Tailscale Advertise Addr
             </label>
             <input
               value={advertiseAddr}
               onChange={(e) => setAdvertiseAddr(e.target.value)}
               placeholder="100.x.y.z:4433"
-              className="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-[11px] font-mono text-slate-200 focus:outline-none focus:border-emerald-500"
+              className="w-full px-2.5 py-1.5 rounded-lg bg-[#121215] border border-white/[0.08] text-[11px] font-mono text-zinc-200 focus:outline-none focus:border-emerald-500/60"
             />
           </div>
         </div>
 
         {mode === "join" && (
           <div>
-            <label className="block text-[11px] font-medium text-slate-400 mb-1">
+            <label className="block text-[11px] font-medium text-zinc-400 mb-1">
               Pairing Offer JSON
             </label>
             <textarea
@@ -186,7 +185,7 @@ export function OnboardingView({
               value={offerJson}
               onChange={(e) => setOfferJson(e.target.value)}
               placeholder='{"version":1,"vault_id":...}'
-              className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-800 text-[11px] font-mono text-slate-200 focus:outline-none focus:border-emerald-500"
+              className="w-full px-3 py-2 rounded-lg bg-[#121215] border border-white/[0.08] text-[11px] font-mono text-zinc-200 focus:outline-none focus:border-emerald-500/60"
             />
           </div>
         )}
@@ -194,7 +193,7 @@ export function OnboardingView({
         <button
           disabled={busy}
           onClick={mode === "create" ? handleCreate : handleJoin}
-          className="w-full py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-slate-950 font-semibold text-xs transition"
+          className="w-full py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 disabled:opacity-45 text-zinc-950 font-semibold text-xs transition"
         >
           {busy
             ? "Working..."

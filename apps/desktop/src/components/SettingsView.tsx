@@ -41,9 +41,9 @@ export function SettingsView({ state, onUpdated, onNotify }: Props) {
   }
 
   return (
-    <div className="p-3.5 space-y-4 overflow-y-auto h-full">
-      <div className="p-3 rounded-xl bg-slate-900 border border-slate-800 space-y-2.5">
-        <div className="text-xs font-semibold text-slate-200">Clipboard Hygiene</div>
+    <div className="p-3.5 space-y-3.5 overflow-y-auto h-full">
+      <div className="p-3 rounded-xl bg-[#121215] border border-white/[0.08] space-y-2.5">
+        <div className="text-xs font-semibold text-zinc-200">Clipboard Hygiene</div>
         <div className="grid grid-cols-4 gap-1.5">
           {[0, 30, 45, 60].map((secs) => (
             <button
@@ -53,31 +53,31 @@ export function SettingsView({ state, onUpdated, onNotify }: Props) {
               className={`py-1.5 rounded-md text-[11px] font-medium border transition ${
                 autoClear === secs
                   ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-300"
-                  : "bg-slate-950 border-slate-800 text-slate-400"
+                  : "bg-[#09090B] border-white/[0.06] text-zinc-400"
               }`}
             >
               {secs === 0 ? "Off" : `${secs}s`}
             </button>
           ))}
         </div>
-        <p className="text-[11px] text-slate-400">
-          Automatically wipes copied secrets from your OS clipboard and marks them hidden from OS
-          clipboard history.
+        <p className="text-[11px] text-zinc-400 leading-relaxed">
+          Automatically wipes copied secrets from your OS clipboard and marks them hidden from
+          Windows Win+V &amp; macOS pasteboard history.
         </p>
       </div>
 
-      <div className="p-3 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
-        <label className="block text-xs font-semibold text-slate-200">
+      <div className="p-3 rounded-xl bg-[#121215] border border-white/[0.08] space-y-2">
+        <label className="block text-xs font-semibold text-zinc-200">
           Advertised Tailscale Address
         </label>
         <input
           value={advertiseAddr}
           onChange={(e) => setAdvertiseAddr(e.target.value)}
           placeholder="100.x.y.z:4433"
-          className="w-full px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-xs font-mono text-slate-200 focus:outline-none focus:border-emerald-500"
+          className="w-full px-2.5 py-1.5 rounded-lg bg-[#09090B] border border-white/[0.08] text-xs font-mono text-zinc-200 focus:outline-none focus:border-emerald-500/60"
         />
-        <p className="text-[11px] text-slate-400">
-          Listening on <span className="font-mono text-slate-300">{state.bindAddr}</span>
+        <p className="text-[11px] text-zinc-400">
+          Listening on <span className="font-mono text-zinc-300">{state.bindAddr}</span>
         </p>
       </div>
 
@@ -86,7 +86,7 @@ export function SettingsView({ state, onUpdated, onNotify }: Props) {
           type="button"
           disabled={busy}
           onClick={handleSave}
-          className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs transition"
+          className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-semibold text-xs transition"
         >
           <Save className="w-3.5 h-3.5" />
           Save Settings
@@ -95,7 +95,7 @@ export function SettingsView({ state, onUpdated, onNotify }: Props) {
           type="button"
           disabled={busy}
           onClick={handleSync}
-          className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-medium transition"
+          className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-[#18181D] hover:bg-[#222229] border border-white/[0.08] text-zinc-100 text-xs font-medium transition"
         >
           <RefreshCw className="w-3.5 h-3.5" />
           Sync Now
@@ -103,9 +103,11 @@ export function SettingsView({ state, onUpdated, onNotify }: Props) {
       </div>
 
       {state.storage && (
-        <div className="p-3 rounded-xl bg-slate-900/60 border border-slate-800/80 space-y-1 text-[11px] text-slate-400">
-          <div className="font-semibold text-slate-300 mb-1">Vault Storage</div>
-          <div>Vault ID: <span className="font-mono text-slate-300">{state.vaultId}</span></div>
+        <div className="p-3 rounded-xl bg-[#121215]/70 border border-white/[0.06] space-y-1 text-[11px] text-zinc-400">
+          <div className="font-semibold text-zinc-300 mb-1">Vault Storage</div>
+          <div>
+            Vault ID: <span className="font-mono text-zinc-300">{state.vaultId}</span>
+          </div>
           <div>
             Items: {state.storage.activeItems} active / {state.storage.totalItems} total
           </div>

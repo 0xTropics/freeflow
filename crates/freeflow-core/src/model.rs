@@ -288,3 +288,10 @@ pub struct NodeStatusSnapshot {
     pub peers: Vec<PeerRecord>,
     pub storage: StorageStats,
 }
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PeerPresence {
+    pub device_id: DeviceId,
+    pub online: bool,
+    pub last_seen_unix: Option<i64>,
+}

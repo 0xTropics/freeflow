@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
-import { RefreshCw, Settings, Shield, Smartphone, Zap } from "lucide-react";
+import { RefreshCw, Settings, ShieldCheck, Smartphone, X, Zap } from "lucide-react";
 import { freeflowApi } from "./api";
+import { BrandMark } from "./components/BrandMark";
 import { DevicesView } from "./components/DevicesView";
 import { FeedView } from "./components/FeedView";
 import { OnboardingView } from "./components/OnboardingView";
@@ -14,6 +15,10 @@ export default function App() {
   const [tab, setTab] = useState<Tab>("feed");
   const [toast, setToast] = useState<{ msg: string; isError: boolean } | null>(null);
   const [syncing, setSyncing] = useState(false);
+
+  // Live ticking clipboard auto-clear countdown
+  const [clearTotalSecs, setClearTotalSecs] = useState(0);
+  const [clearRemainingSecs, setClearRemainingSecs] = useState(0);
 
   const notify = useCallback((msg: string, isError = false) => {
     setToast({ msg, isError });
@@ -36,34 +41,72 @@ export default function App() {
   }, [refreshState]);
 
   useEffect(() => {
+    if (clearRemainingSecs <= 0) return;
+    const timer = window.setInterval(() => {
+      setClearRemainingSecs((prev) => {
+        if (prev <= 1) {
+          setClearTotalSecs(0);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [clearRemainingSecs]);
+
+  useEffect(() => {
     let unlistenMesh: (() => void) | undefined;
     let unlistenDrop: (() => void) | undefined;
 
-    void freeflowApi.onMeshUpdated(() => {
-      void refreshState();
-    }).then((fn) => {
-      unlistenMesh = fn;
-    });
+    void freeflowApi
+      .onMeshUpdated(() => {
+        void refreshState();
+      })
+      .then((fn) => {
+        unlistenMesh = fn;
+      });
 
-    void freeflowApi.onFileDrop(async (paths) => {
-      try {
-        for (const p of paths) {
-          await freeflowApi.postFile(p, false);
+    void freeflowApi
+      .onFileDrop(async (paths) => {
+        try {
+          for (const p of paths) {
+            await freeflowApi.postFile(p, false);
+          }
+          notify(`Dropped & encrypted ${paths.length} file(s)`);
+          await refreshState();
+        } catch (err) {
+          notify(String(err), true);
         }
-        notify(`Dropped & encrypted ${paths.length} file(s)`);
-        await refreshState();
-      } catch (err) {
-        notify(String(err), true);
-      }
-    }).then((fn) => {
-      unlistenDrop = fn;
-    });
+      })
+      .then((fn) => {
+        unlistenDrop = fn;
+      });
 
     return () => {
       unlistenMesh?.();
       unlistenDrop?.();
     };
   }, [notify, refreshState]);
+
+  function handleCopied(autoClearSecs: number) {
+    if (autoClearSecs > 0) {
+      setClearTotalSecs(autoClearSecs);
+      setClearRemainingSecs(autoClearSecs);
+    } else {
+      notify("Copied to OS clipboard");
+    }
+  }
+
+  async function handleClearNow() {
+    try {
+      await freeflowApi.clearClipboardNow();
+      setClearRemainingSecs(0);
+      setClearTotalSecs(0);
+      notify("Clipboard wiped immediately");
+    } catch (err) {
+      notify(String(err), true);
+    }
+  }
 
   async function handleSyncClick() {
     setSyncing(true);
@@ -79,25 +122,47 @@ export default function App() {
 
   if (!state) {
     return (
-      <div className="h-screen flex items-center justify-center bg-slate-950 text-slate-400 text-xs">
+      <div className="h-screen flex items-center justify-center bg-[#09090B] text-zinc-400 text-xs">
         Loading FreeFlow...
       </div>
     );
   }
 
+  const presenceLabel =
+    state.connectedPeersCount === 0
+      ? "Standby · Local"
+      : state.connectedPeersCount === 1
+        ? `Connected · ${state.onlinePeerNames[0]}`
+        : `Connected · ${state.connectedPeersCount} peers`;
+
   return (
-    <div className="h-screen flex flex-col bg-slate-950 text-slate-100 select-none overflow-hidden">
+    <div
+      className="h-screen flex flex-col bg-[#09090B] text-zinc-100 select-none overflow-hidden"
+      style={{
+        backgroundImage:
+          "radial-gradient(ellipse 80% 35% at 50% -10%, rgba(16, 185, 129, 0.12), transparent)",
+      }}
+    >
       {/* Top Bar */}
-      <header className="px-3.5 py-2.5 border-b border-slate-800/80 flex items-center justify-between bg-slate-950/90">
-        <div className="flex items-center gap-2">
-          <div className="w-6 h-6 rounded-md bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
-            <Shield className="w-3.5 h-3.5" />
-          </div>
-          <div>
-            <div className="text-xs font-semibold leading-none">FreeFlow</div>
-            <div className="text-[10px] text-slate-400 mt-0.5">
-              {state.initialized ? `${state.deviceName} · E2EE` : "Setup"}
-            </div>
+      <header className="px-3.5 py-2.5 border-b border-white/[0.07] flex items-center justify-between">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <BrandMark className="w-7 h-7 shrink-0" />
+          <div className="min-w-0">
+            <div className="text-xs font-semibold tracking-tight leading-none">FreeFlow</div>
+            {state.initialized ? (
+              <div className="flex items-center gap-1.5 mt-1">
+                <span
+                  className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                    state.connectedPeersCount > 0
+                      ? "bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.9)]"
+                      : "bg-zinc-500"
+                  }`}
+                />
+                <span className="text-[10px] text-zinc-400 truncate">{presenceLabel}</span>
+              </div>
+            ) : (
+              <div className="text-[10px] text-zinc-400 mt-1">Setup</div>
+            )}
           </div>
         </div>
 
@@ -106,7 +171,7 @@ export default function App() {
             type="button"
             onClick={handleSyncClick}
             disabled={syncing}
-            className="flex items-center gap-1 px-2 py-1 rounded-md bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[11px] text-slate-300 transition"
+            className="flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#121215] hover:bg-[#1A1A20] border border-white/[0.08] text-[11px] text-zinc-300 transition shrink-0"
             title="Sync with Tailscale mesh"
           >
             <RefreshCw className={`w-3 h-3 ${syncing ? "animate-spin text-emerald-400" : ""}`} />
@@ -130,6 +195,7 @@ export default function App() {
             items={state.items}
             autoClearSecs={state.clipboardAutoClearSecs}
             onRefresh={refreshState}
+            onCopied={handleCopied}
             onNotify={notify}
           />
         ) : tab === "devices" ? (
@@ -144,13 +210,41 @@ export default function App() {
         )}
       </main>
 
+      {/* Live Clipboard Auto-Clear Countdown */}
+      {clearRemainingSecs > 0 && clearTotalSecs > 0 && (
+        <div className="mx-3 mb-2 rounded-lg bg-[#121215] border border-emerald-500/35 overflow-hidden shadow-lg">
+          <div className="px-3 py-1.5 flex items-center justify-between gap-2 text-[11px]">
+            <div className="flex items-center gap-1.5 text-emerald-300 font-medium">
+              <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+              <span>
+                Clipboard clears in <span className="font-mono">{clearRemainingSecs}s</span>
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={handleClearNow}
+              className="flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-200 font-medium transition"
+            >
+              <X className="w-3 h-3" />
+              Clear now
+            </button>
+          </div>
+          <div className="h-0.5 bg-zinc-800">
+            <div
+              className="h-full bg-emerald-400 transition-all duration-1000 ease-linear"
+              style={{ width: `${Math.round((clearRemainingSecs / clearTotalSecs) * 100)}%` }}
+            />
+          </div>
+        </div>
+      )}
+
       {/* Toast */}
       {toast && (
         <div
           className={`mx-3 mb-2 px-3 py-1.5 rounded-lg text-[11px] font-medium border shadow-lg ${
             toast.isError
               ? "bg-rose-950/90 border-rose-500/40 text-rose-200"
-              : "bg-slate-900/95 border-emerald-500/40 text-emerald-200"
+              : "bg-[#121215]/95 border-emerald-500/35 text-emerald-200"
           }`}
         >
           {toast.msg}
@@ -159,12 +253,12 @@ export default function App() {
 
       {/* Bottom Tab Bar */}
       {state.initialized && (
-        <nav className="grid grid-cols-3 border-t border-slate-800/80 bg-slate-950">
+        <nav className="grid grid-cols-3 border-t border-white/[0.07] bg-[#09090B]">
           <button
             type="button"
             onClick={() => setTab("feed")}
             className={`py-2 flex flex-col items-center gap-0.5 text-[10px] font-medium transition ${
-              tab === "feed" ? "text-emerald-400" : "text-slate-400 hover:text-slate-200"
+              tab === "feed" ? "text-emerald-400" : "text-zinc-500 hover:text-zinc-200"
             }`}
           >
             <Zap className="w-3.5 h-3.5" />
@@ -174,7 +268,7 @@ export default function App() {
             type="button"
             onClick={() => setTab("devices")}
             className={`py-2 flex flex-col items-center gap-0.5 text-[10px] font-medium transition ${
-              tab === "devices" ? "text-emerald-400" : "text-slate-400 hover:text-slate-200"
+              tab === "devices" ? "text-emerald-400" : "text-zinc-500 hover:text-zinc-200"
             }`}
           >
             <Smartphone className="w-3.5 h-3.5" />
@@ -184,7 +278,7 @@ export default function App() {
             type="button"
             onClick={() => setTab("settings")}
             className={`py-2 flex flex-col items-center gap-0.5 text-[10px] font-medium transition ${
-              tab === "settings" ? "text-emerald-400" : "text-slate-400 hover:text-slate-200"
+              tab === "settings" ? "text-emerald-400" : "text-zinc-500 hover:text-zinc-200"
             }`}
           >
             <Settings className="w-3.5 h-3.5" />

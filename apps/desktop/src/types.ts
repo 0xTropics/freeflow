@@ -16,6 +16,8 @@ export interface PeerDto {
   addedAtUnix: number;
   revokedAtUnix: number | null;
   isSelf: boolean;
+  online: boolean;
+  lastSeenUnix: number | null;
 }
 
 export interface FeedItemDto {
@@ -27,6 +29,7 @@ export interface FeedItemDto {
   titleOrFilename: string;
   mimeType: string;
   textBody: string | null;
+  thumbnailDataUrl: string | null;
   byteSize: number;
   expiresAtUnix: number | null;
   maxCopies: number | null;
@@ -53,6 +56,8 @@ export interface AppStateDto {
   clipboardAutoClearSecs: number;
   defaultBurnTtlSecs: number;
   defaultBurnMaxCopies: number;
+  connectedPeersCount: number;
+  onlinePeerNames: string[];
   storage: StorageStatsDto | null;
   peers: PeerDto[];
   items: FeedItemDto[];

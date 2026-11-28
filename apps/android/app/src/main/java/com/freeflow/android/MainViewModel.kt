@@ -30,6 +30,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _uiState = MutableStateFlow(MainUiState())
     val uiState: StateFlow<MainUiState> = _uiState.asStateFlow()
+    val remainingClearSecs: StateFlow<Int> = app.clipboardHelper.remainingClearSecs
 
     init {
         loadOrOpen()
@@ -163,6 +164,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun clearBanner() {
         _uiState.update { it.copy(statusMessage = null, errorMessage = null) }
+    }
+
+    fun clearClipboardNow() {
+        app.clipboardHelper.clearNow()
+        _uiState.update { it.copy(statusMessage = "Clipboard wiped immediately") }
     }
 
     private fun runAction(block: suspend () -> Unit) {

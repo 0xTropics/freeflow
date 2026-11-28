@@ -87,10 +87,11 @@ async fn ffi_mobile_client_tiered_sync_share_upload_and_burn_after_3() {
     assert_eq!(std::fs::read(&dl_dest).unwrap(), big_bytes);
 
     mobile.evict_local_cache(big_id.to_string()).unwrap();
-    assert_eq!(
-        mobile.get_state().unwrap().items[0].availability,
-        "RemoteOnly"
-    );
+    let mobile_state = mobile.clone();
+    let post_evict = tokio::task::spawn_blocking(move || mobile_state.get_state().unwrap())
+        .await
+        .unwrap();
+    assert_eq!(post_evict.items[0].availability, "RemoteOnly");
 
     // Mobile posts secret via Share Sheet flow with burn_mode=true -> copy x3 burns it
     let mobile_post = mobile.clone();

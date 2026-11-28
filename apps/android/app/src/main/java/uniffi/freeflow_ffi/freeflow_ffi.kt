@@ -1206,6 +1206,25 @@ public object FfiConverterString: FfiConverter<String, RustBuffer.ByValue> {
     }
 }
 
+/**
+ * @suppress
+ */
+public object FfiConverterByteArray: FfiConverterRustBuffer<ByteArray> {
+    override fun read(buf: ByteBuffer): ByteArray {
+        val len = buf.getInt()
+        val byteArr = ByteArray(len)
+        buf.get(byteArr)
+        return byteArr
+    }
+    override fun allocationSize(value: ByteArray): ULong {
+        return 4UL + value.size.toULong()
+    }
+    override fun write(value: ByteArray, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        buf.put(value)
+    }
+}
+
 
 // This template implements a class for working with a Rust struct via a Pointer/Arc<T>
 // to the live Rust struct on the other side of the FFI.
@@ -1763,6 +1782,7 @@ data class FfiFeedItem (
     var `titleOrFilename`: kotlin.String, 
     var `mimeType`: kotlin.String, 
     var `textBody`: kotlin.String?, 
+    var `thumbnailBytes`: kotlin.ByteArray?, 
     var `byteSize`: kotlin.ULong, 
     var `expiresAtUnix`: kotlin.Long?, 
     var `maxCopies`: kotlin.UInt?, 
@@ -1787,6 +1807,7 @@ public object FfiConverterTypeFfiFeedItem: FfiConverterRustBuffer<FfiFeedItem> {
             FfiConverterString.read(buf),
             FfiConverterString.read(buf),
             FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalByteArray.read(buf),
             FfiConverterULong.read(buf),
             FfiConverterOptionalLong.read(buf),
             FfiConverterOptionalUInt.read(buf),
@@ -1804,6 +1825,7 @@ public object FfiConverterTypeFfiFeedItem: FfiConverterRustBuffer<FfiFeedItem> {
             FfiConverterString.allocationSize(value.`titleOrFilename`) +
             FfiConverterString.allocationSize(value.`mimeType`) +
             FfiConverterOptionalString.allocationSize(value.`textBody`) +
+            FfiConverterOptionalByteArray.allocationSize(value.`thumbnailBytes`) +
             FfiConverterULong.allocationSize(value.`byteSize`) +
             FfiConverterOptionalLong.allocationSize(value.`expiresAtUnix`) +
             FfiConverterOptionalUInt.allocationSize(value.`maxCopies`) +
@@ -1820,6 +1842,7 @@ public object FfiConverterTypeFfiFeedItem: FfiConverterRustBuffer<FfiFeedItem> {
             FfiConverterString.write(value.`titleOrFilename`, buf)
             FfiConverterString.write(value.`mimeType`, buf)
             FfiConverterOptionalString.write(value.`textBody`, buf)
+            FfiConverterOptionalByteArray.write(value.`thumbnailBytes`, buf)
             FfiConverterULong.write(value.`byteSize`, buf)
             FfiConverterOptionalLong.write(value.`expiresAtUnix`, buf)
             FfiConverterOptionalUInt.write(value.`maxCopies`, buf)
@@ -1869,6 +1892,8 @@ data class FfiNodeState (
     var `role`: kotlin.String?, 
     var `currentEpoch`: kotlin.ULong, 
     var `localAddr`: kotlin.String?, 
+    var `connectedPeersCount`: kotlin.UInt, 
+    var `onlinePeerNames`: List<kotlin.String>, 
     var `storage`: FfiStorageStats?, 
     var `peers`: List<FfiPeer>, 
     var `items`: List<FfiFeedItem>
@@ -1889,6 +1914,8 @@ public object FfiConverterTypeFfiNodeState: FfiConverterRustBuffer<FfiNodeState>
             FfiConverterOptionalString.read(buf),
             FfiConverterULong.read(buf),
             FfiConverterOptionalString.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterSequenceString.read(buf),
             FfiConverterOptionalTypeFfiStorageStats.read(buf),
             FfiConverterSequenceTypeFfiPeer.read(buf),
             FfiConverterSequenceTypeFfiFeedItem.read(buf),
@@ -1902,6 +1929,8 @@ public object FfiConverterTypeFfiNodeState: FfiConverterRustBuffer<FfiNodeState>
             FfiConverterOptionalString.allocationSize(value.`role`) +
             FfiConverterULong.allocationSize(value.`currentEpoch`) +
             FfiConverterOptionalString.allocationSize(value.`localAddr`) +
+            FfiConverterUInt.allocationSize(value.`connectedPeersCount`) +
+            FfiConverterSequenceString.allocationSize(value.`onlinePeerNames`) +
             FfiConverterOptionalTypeFfiStorageStats.allocationSize(value.`storage`) +
             FfiConverterSequenceTypeFfiPeer.allocationSize(value.`peers`) +
             FfiConverterSequenceTypeFfiFeedItem.allocationSize(value.`items`)
@@ -1914,6 +1943,8 @@ public object FfiConverterTypeFfiNodeState: FfiConverterRustBuffer<FfiNodeState>
             FfiConverterOptionalString.write(value.`role`, buf)
             FfiConverterULong.write(value.`currentEpoch`, buf)
             FfiConverterOptionalString.write(value.`localAddr`, buf)
+            FfiConverterUInt.write(value.`connectedPeersCount`, buf)
+            FfiConverterSequenceString.write(value.`onlinePeerNames`, buf)
             FfiConverterOptionalTypeFfiStorageStats.write(value.`storage`, buf)
             FfiConverterSequenceTypeFfiPeer.write(value.`peers`, buf)
             FfiConverterSequenceTypeFfiFeedItem.write(value.`items`, buf)
@@ -1998,7 +2029,9 @@ data class FfiPeer (
     var `addrs`: List<kotlin.String>, 
     var `addedAtUnix`: kotlin.Long, 
     var `revokedAtUnix`: kotlin.Long?, 
-    var `isSelf`: kotlin.Boolean
+    var `isSelf`: kotlin.Boolean, 
+    var `online`: kotlin.Boolean, 
+    var `lastSeenUnix`: kotlin.Long?
 ) {
     
     companion object
@@ -2018,6 +2051,8 @@ public object FfiConverterTypeFfiPeer: FfiConverterRustBuffer<FfiPeer> {
             FfiConverterLong.read(buf),
             FfiConverterOptionalLong.read(buf),
             FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterOptionalLong.read(buf),
         )
     }
 
@@ -2029,7 +2064,9 @@ public object FfiConverterTypeFfiPeer: FfiConverterRustBuffer<FfiPeer> {
             FfiConverterSequenceString.allocationSize(value.`addrs`) +
             FfiConverterLong.allocationSize(value.`addedAtUnix`) +
             FfiConverterOptionalLong.allocationSize(value.`revokedAtUnix`) +
-            FfiConverterBoolean.allocationSize(value.`isSelf`)
+            FfiConverterBoolean.allocationSize(value.`isSelf`) +
+            FfiConverterBoolean.allocationSize(value.`online`) +
+            FfiConverterOptionalLong.allocationSize(value.`lastSeenUnix`)
     )
 
     override fun write(value: FfiPeer, buf: ByteBuffer) {
@@ -2041,6 +2078,8 @@ public object FfiConverterTypeFfiPeer: FfiConverterRustBuffer<FfiPeer> {
             FfiConverterLong.write(value.`addedAtUnix`, buf)
             FfiConverterOptionalLong.write(value.`revokedAtUnix`, buf)
             FfiConverterBoolean.write(value.`isSelf`, buf)
+            FfiConverterBoolean.write(value.`online`, buf)
+            FfiConverterOptionalLong.write(value.`lastSeenUnix`, buf)
     }
 }
 
@@ -2261,6 +2300,38 @@ public object FfiConverterOptionalString: FfiConverterRustBuffer<kotlin.String?>
         } else {
             buf.put(1)
             FfiConverterString.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalByteArray: FfiConverterRustBuffer<kotlin.ByteArray?> {
+    override fun read(buf: ByteBuffer): kotlin.ByteArray? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterByteArray.read(buf)
+    }
+
+    override fun allocationSize(value: kotlin.ByteArray?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterByteArray.allocationSize(value)
+        }
+    }
+
+    override fun write(value: kotlin.ByteArray?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterByteArray.write(value, buf)
         }
     }
 }

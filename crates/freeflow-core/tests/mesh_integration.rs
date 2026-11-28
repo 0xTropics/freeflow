@@ -324,6 +324,10 @@ async fn tiered_sync_on_demand_download_and_cache_eviction() {
     node_b.sync_with_peers().await.unwrap();
     node_d.sync_with_peers().await.unwrap();
 
+    // Presence reports active QUIC peers as online
+    let d_presence = node_d.peer_presence().await;
+    assert!(d_presence.get(&node_a.device_id()).is_some_and(|p| p.online));
+
     // Blind Replica eagerly mirrored all 2 chunks; Android kept metadata only
     assert_eq!(node_b.storage_stats().unwrap().local_chunks_count, 2);
     assert_eq!(node_d.storage_stats().unwrap().local_blob_bytes, 0);

@@ -3,6 +3,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use base64::Engine as _;
+use base64::engine::general_purpose::STANDARD as BASE64;
 use freeflow_core::{
     BlobAvailability, CopyOutcome, DeviceId, FeedItemView, FreeFlowNode, ItemKind, PairingPayload,
     PairingRole, PeerRole, RetentionPolicy, SyncPolicy,
@@ -76,13 +78,15 @@ impl DesktopController {
                 clipboard_auto_clear_secs: cfg.clipboard_auto_clear_secs,
                 default_burn_ttl_secs: cfg.default_burn_ttl_secs,
                 default_burn_max_copies: cfg.default_burn_max_copies,
+                connected_peers_count: 0,
+                online_peer_names: Vec::new(),
                 storage: None,
                 peers: Vec::new(),
                 items: Vec::new(),
             });
         };
 
-        build_app_state(node, &cfg)
+        build_app_state(node, &cfg).await
     }
 
     pub async fn init_vault(
@@ -119,7 +123,7 @@ impl DesktopController {
         .await?;
 
         cfg.save(&self.data_dir)?;
-        let state = build_app_state(&node, &cfg)?;
+        let state = build_app_state(&node, &cfg).await?;
         *guard = Some(node);
 
         Ok(InitVaultResultDto {
@@ -165,7 +169,7 @@ impl DesktopController {
         .await?;
 
         cfg.save(&self.data_dir)?;
-        let state = build_app_state(&node, &cfg)?;
+        let state = build_app_state(&node, &cfg).await?;
         *guard = Some(node);
 
         Ok(PairResultDto { sas_code, state })
@@ -340,7 +344,13 @@ impl DesktopController {
         let node = guard.as_ref().ok_or(DesktopError::NotInitialized)?;
         node.sync_with_peers().await?;
         let _ = node.sweep_expired();
-        build_app_state(node, &cfg)
+        build_app_state(node, &cfg).await
+    }
+
+    pub async fn clear_clipboard_now(&self) -> Result<(), DesktopError> {
+        self.clipboard
+            .clear_now()
+            .map_err(DesktopError::Clipboard)
     }
 
     pub async fn update_settings(
@@ -364,24 +374,44 @@ impl DesktopController {
     }
 }
 
-fn build_app_state(node: &FreeFlowNode, cfg: &DesktopConfig) -> Result<AppStateDto, DesktopError> {
+async fn build_app_state(
+    node: &FreeFlowNode,
+    cfg: &DesktopConfig,
+) -> Result<AppStateDto, DesktopError> {
     let self_id = node.device_id();
     let stats = node.storage_stats()?;
+    let presence = node.peer_presence().await;
+    let mut connected_peers_count = 0u32;
+    let mut online_peer_names = Vec::new();
+
     let peers = node
         .list_peers()?
         .into_iter()
-        .map(|p| PeerDto {
-            device_id: p.device_id.to_hex(),
-            short_id: p.device_id.short_id(),
-            display_name: p.display_name,
-            role: match p.role {
-                PeerRole::Trusted => "Trusted".to_string(),
-                PeerRole::BlindReplica => "BlindReplica".to_string(),
-            },
-            addrs: p.addrs,
-            added_at_unix: p.added_at_unix,
-            revoked_at_unix: p.revoked_at_unix,
-            is_self: p.device_id == self_id,
+        .map(|p| {
+            let is_self = p.device_id == self_id;
+            let pres = presence.get(&p.device_id);
+            let online = !is_self
+                && p.revoked_at_unix.is_none()
+                && pres.is_some_and(|pr| pr.online);
+            if online {
+                connected_peers_count += 1;
+                online_peer_names.push(p.display_name.clone());
+            }
+            PeerDto {
+                device_id: p.device_id.to_hex(),
+                short_id: p.device_id.short_id(),
+                display_name: p.display_name,
+                role: match p.role {
+                    PeerRole::Trusted => "Trusted".to_string(),
+                    PeerRole::BlindReplica => "BlindReplica".to_string(),
+                },
+                addrs: p.addrs,
+                added_at_unix: p.added_at_unix,
+                revoked_at_unix: p.revoked_at_unix,
+                is_self,
+                online,
+                last_seen_unix: pres.and_then(|pr| pr.last_seen_unix),
+            }
         })
         .collect();
 
@@ -406,6 +436,8 @@ fn build_app_state(node: &FreeFlowNode, cfg: &DesktopConfig) -> Result<AppStateD
         clipboard_auto_clear_secs: cfg.clipboard_auto_clear_secs,
         default_burn_ttl_secs: cfg.default_burn_ttl_secs,
         default_burn_max_copies: cfg.default_burn_max_copies,
+        connected_peers_count,
+        online_peer_names,
         storage: Some(StorageStatsDto {
             total_items: stats.total_items,
             active_items: stats.active_items,
@@ -420,6 +452,11 @@ fn build_app_state(node: &FreeFlowNode, cfg: &DesktopConfig) -> Result<AppStateD
 }
 
 fn map_item_dto(view: &FeedItemView) -> FeedItemDto {
+    let thumbnail_data_url = view
+        .thumbnail_bytes
+        .as_ref()
+        .map(|bytes| format!("data:image/jpeg;base64,{}", BASE64.encode(bytes)));
+
     FeedItemDto {
         item_id: view.item_id.to_string(),
         author_short_id: view.author.short_id(),
@@ -434,6 +471,7 @@ fn map_item_dto(view: &FeedItemView) -> FeedItemDto {
         title_or_filename: view.title_or_filename.clone(),
         mime_type: view.mime_type.clone(),
         text_body: view.text_body.clone(),
+        thumbnail_data_url,
         byte_size: view.byte_size,
         expires_at_unix: view.retention.expires_at_unix(),
         max_copies: view.retention.max_copies(),

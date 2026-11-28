@@ -85,17 +85,26 @@ async fn desktop_controller_full_lifecycle_qr_clipboard_burn_and_files() {
     assert!(c3.burned_now);
     assert!(controller.get_state().await.unwrap().items.is_empty());
 
-    // File upload, download, cache eviction, delete
+    // File upload with real PNG thumbnail generation, download, cache eviction, delete
     let src = work.path().join("photo.png");
-    let data = vec![0x5Au8; 64 * 1024];
-    std::fs::write(&src, &data).unwrap();
+    let png_data = minimal_valid_1x1_png();
+    std::fs::write(&src, &png_data).unwrap();
     let file_item = controller.post_file(&src, false).await.unwrap();
     assert_eq!(file_item.kind, "Image");
     assert_eq!(file_item.availability, "Complete");
+    assert!(file_item
+        .thumbnail_data_url
+        .as_deref()
+        .is_some_and(|u| u.starts_with("data:image/jpeg;base64,")));
 
     let dest = work.path().join("restored.png");
     controller.download_item(&file_item.item_id, &dest).await.unwrap();
-    assert_eq!(std::fs::read(&dest).unwrap(), data);
+    assert_eq!(std::fs::read(&dest).unwrap(), png_data);
+
+    // Clear clipboard now wipes immediately
+    clip.write_secret_text("TO_BE_WIPED").unwrap();
+    controller.clear_clipboard_now().await.unwrap();
+    assert_eq!(clip.current(), None);
 
     controller.evict_local_cache(&file_item.item_id).await.unwrap();
     let state_after_evict = controller.get_state().await.unwrap();
@@ -128,4 +137,15 @@ async fn clipboard_auto_clear_generation_prevents_stale_timer_from_wiping_newer_
     // After SECRET_B's timer completes (~t=240ms), clipboard is cleared.
     tokio::time::sleep(Duration::from_millis(120)).await;
     assert_eq!(clip.current(), None);
+}
+
+fn minimal_valid_1x1_png() -> Vec<u8> {
+    // 1x1 RGB PNG (8-bit, mint pixel)
+    vec![
+        0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48,
+        0x44, 0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x02, 0x00, 0x00,
+        0x00, 0x90, 0x77, 0x53, 0xde, 0x00, 0x00, 0x00, 0x0c, 0x49, 0x44, 0x41, 0x54, 0x78,
+        0x9c, 0x63, 0x10, 0xd8, 0xd9, 0x08, 0x00, 0x02, 0x27, 0x01, 0x4b, 0x45, 0x09, 0x17,
+        0x71, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
+    ]
 }

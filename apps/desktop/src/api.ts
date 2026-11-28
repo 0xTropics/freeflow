@@ -32,6 +32,8 @@ const mockState: AppStateDto = {
   clipboardAutoClearSecs: 45,
   defaultBurnTtlSecs: 3600,
   defaultBurnMaxCopies: 3,
+  connectedPeersCount: 0,
+  onlinePeerNames: [],
   storage: null,
   peers: [],
   items: [],
@@ -107,6 +109,9 @@ export const freeflowApi = {
       clipboardAutoClearSecs,
       advertiseAddr: advertiseAddr || null,
     });
+  },
+  clearClipboardNow(): Promise<void> {
+    return call("clear_clipboard_now");
   },
   async pickFiles(): Promise<string[]> {
     if (!isTauriRuntime()) return [];

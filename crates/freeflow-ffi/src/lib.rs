@@ -58,6 +58,8 @@ pub struct FfiPeer {
     pub added_at_unix: i64,
     pub revoked_at_unix: Option<i64>,
     pub is_self: bool,
+    pub online: bool,
+    pub last_seen_unix: Option<i64>,
 }
 
 #[derive(Debug, Clone, uniffi::Record)]
@@ -70,6 +72,7 @@ pub struct FfiFeedItem {
     pub title_or_filename: String,
     pub mime_type: String,
     pub text_body: Option<String>,
+    pub thumbnail_bytes: Option<Vec<u8>>,
     pub byte_size: u64,
     pub expires_at_unix: Option<i64>,
     pub max_copies: Option<u32>,
@@ -85,6 +88,8 @@ pub struct FfiNodeState {
     pub role: Option<String>,
     pub current_epoch: u64,
     pub local_addr: Option<String>,
+    pub connected_peers_count: u32,
+    pub online_peer_names: Vec<String>,
     pub storage: Option<FfiStorageStats>,
     pub peers: Vec<FfiPeer>,
     pub items: Vec<FfiFeedItem>,
@@ -166,8 +171,9 @@ impl FreeFlowMobileClient {
             *guard = Some(opened);
         }
 
-        let node = guard.as_ref().ok_or(FfiError::NotInitialized)?;
-        build_state(node)
+        let node = guard.as_ref().ok_or(FfiError::NotInitialized)?.clone();
+        drop(guard);
+        self.build_state_async(&node)
     }
 
     pub fn init_vault(
@@ -193,7 +199,7 @@ impl FreeFlowMobileClient {
             policy,
         ))?;
 
-        let state = build_state(&node)?;
+        let state = self.build_state_async(&node)?;
         *guard = Some(node);
         Ok(FfiInitResult {
             recovery_key: recovery_key.to_printable_string(),
@@ -227,7 +233,7 @@ impl FreeFlowMobileClient {
             &offer,
         ))?;
 
-        let state = build_state(&node)?;
+        let state = self.build_state_async(&node)?;
         *guard = Some(node);
         Ok(FfiPairResult { sas_code, state })
     }
@@ -261,17 +267,18 @@ impl FreeFlowMobileClient {
 
     pub fn get_state(&self) -> Result<FfiNodeState, FfiError> {
         let guard = self.node.lock().unwrap();
-        let Some(node) = guard.as_ref() else {
+        let Some(node) = guard.as_ref().cloned() else {
             return Ok(empty_state());
         };
-        build_state(node)
+        drop(guard);
+        self.build_state_async(&node)
     }
 
     pub fn sync_now(&self) -> Result<FfiNodeState, FfiError> {
         let node = self.clone_node()?;
         self.rt.block_on(node.sync_with_peers())?;
         let _ = node.sweep_expired();
-        build_state(&node)
+        self.build_state_async(&node)
     }
 
     pub fn post_text(&self, text: String, burn_mode: bool) -> Result<FfiFeedItem, FfiError> {
@@ -370,6 +377,11 @@ impl FreeFlowMobileClient {
             .clone()
             .ok_or(FfiError::NotInitialized)
     }
+
+    fn build_state_async(&self, node: &FreeFlowNode) -> Result<FfiNodeState, FfiError> {
+        let presence = self.rt.block_on(node.peer_presence());
+        build_state(node, &presence)
+    }
 }
 
 fn empty_state() -> FfiNodeState {
@@ -380,30 +392,51 @@ fn empty_state() -> FfiNodeState {
         role: None,
         current_epoch: 0,
         local_addr: None,
+        connected_peers_count: 0,
+        online_peer_names: Vec::new(),
         storage: None,
         peers: Vec::new(),
         items: Vec::new(),
     }
 }
 
-fn build_state(node: &FreeFlowNode) -> Result<FfiNodeState, FfiError> {
+fn build_state(
+    node: &FreeFlowNode,
+    presence: &std::collections::HashMap<DeviceId, freeflow_core::PeerPresence>,
+) -> Result<FfiNodeState, FfiError> {
     let self_id = node.device_id();
     let stats = node.storage_stats()?;
+    let mut connected_peers_count = 0u32;
+    let mut online_peer_names = Vec::new();
+
     let peers = node
         .list_peers()?
         .into_iter()
-        .map(|p| FfiPeer {
-            device_id: p.device_id.to_hex(),
-            short_id: p.device_id.short_id(),
-            display_name: p.display_name,
-            role: match p.role {
-                PeerRole::Trusted => "Trusted".to_string(),
-                PeerRole::BlindReplica => "BlindReplica".to_string(),
-            },
-            addrs: p.addrs,
-            added_at_unix: p.added_at_unix,
-            revoked_at_unix: p.revoked_at_unix,
-            is_self: p.device_id == self_id,
+        .map(|p| {
+            let is_self = p.device_id == self_id;
+            let pres = presence.get(&p.device_id);
+            let online = !is_self
+                && p.revoked_at_unix.is_none()
+                && pres.is_some_and(|pr| pr.online);
+            if online {
+                connected_peers_count += 1;
+                online_peer_names.push(p.display_name.clone());
+            }
+            FfiPeer {
+                device_id: p.device_id.to_hex(),
+                short_id: p.device_id.short_id(),
+                display_name: p.display_name,
+                role: match p.role {
+                    PeerRole::Trusted => "Trusted".to_string(),
+                    PeerRole::BlindReplica => "BlindReplica".to_string(),
+                },
+                addrs: p.addrs,
+                added_at_unix: p.added_at_unix,
+                revoked_at_unix: p.revoked_at_unix,
+                is_self,
+                online,
+                last_seen_unix: pres.and_then(|pr| pr.last_seen_unix),
+            }
         })
         .collect();
 
@@ -423,6 +456,8 @@ fn build_state(node: &FreeFlowNode) -> Result<FfiNodeState, FfiError> {
         }),
         current_epoch: node.current_epoch()?,
         local_addr: Some(node.local_addr().to_string()),
+        connected_peers_count,
+        online_peer_names,
         storage: Some(FfiStorageStats {
             total_items: stats.total_items,
             active_items: stats.active_items,
@@ -460,6 +495,7 @@ fn map_item_view(view: &FeedItemView) -> FfiFeedItem {
         title_or_filename: view.title_or_filename.clone(),
         mime_type: view.mime_type.clone(),
         text_body: view.text_body.clone(),
+        thumbnail_bytes: view.thumbnail_bytes.clone(),
         byte_size: view.byte_size,
         expires_at_unix: view.retention.expires_at_unix(),
         max_copies: view.retention.max_copies(),

@@ -178,6 +178,15 @@ async fn update_settings(
         .map_err(map_err)
 }
 
+#[tauri::command]
+async fn clear_clipboard_now(state: State<'_, AppHandleState>) -> Result<(), String> {
+    state
+        .controller
+        .clear_clipboard_now()
+        .await
+        .map_err(map_err)
+}
+
 fn toggle_main_window(app: &tauri::AppHandle) {
     if let Some(win) = app.get_webview_window("main") {
         if win.is_visible().unwrap_or(false) {
@@ -330,6 +339,7 @@ fn main() {
             revoke_device,
             sync_now,
             update_settings,
+            clear_clipboard_now,
         ])
         .run(tauri::generate_context!())
         .expect("error running FreeFlow desktop application");

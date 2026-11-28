@@ -22,6 +22,8 @@ pub struct PeerDto {
     pub added_at_unix: i64,
     pub revoked_at_unix: Option<i64>,
     pub is_self: bool,
+    pub online: bool,
+    pub last_seen_unix: Option<i64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -35,6 +37,7 @@ pub struct FeedItemDto {
     pub title_or_filename: String,
     pub mime_type: String,
     pub text_body: Option<String>,
+    pub thumbnail_data_url: Option<String>,
     pub byte_size: u64,
     pub expires_at_unix: Option<i64>,
     pub max_copies: Option<u32>,
@@ -56,6 +59,8 @@ pub struct AppStateDto {
     pub clipboard_auto_clear_secs: u64,
     pub default_burn_ttl_secs: i64,
     pub default_burn_max_copies: u32,
+    pub connected_peers_count: u32,
+    pub online_peer_names: Vec<String>,
     pub storage: Option<StorageStatsDto>,
     pub peers: Vec<PeerDto>,
     pub items: Vec<FeedItemDto>,
