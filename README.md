@@ -24,7 +24,7 @@
   <a href="#building-from-source">Build from Source</a>
 </p>
 
-<img src="assets/brand/readme-hero.svg" alt="FreeFlow Desktop Tray Popup, Always-On Blind Replica, and Android App" width="100%" />
+<img src="assets/brand/readme-hero.png" alt="FreeFlow Desktop & Laptop Full Replica, Always-On Blind Replica, and Mobile On-Demand Sync" width="100%" />
 
 </div>
 
