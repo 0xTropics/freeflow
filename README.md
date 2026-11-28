@@ -7,7 +7,7 @@
 <p><strong>Local-first, zero-cloud, end-to-end encrypted P2P clipboard, secret, and media handoff across your devices over Tailscale.</strong></p>
 
 <p>
-  <a href="https://github.com/0xTropics/freeflow/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/0xTropics/freeflow/ci.yml?branch=main&style=flat-square&label=CI&color=10b981" alt="CI status" /></a>
+  <a href="https://github.com/0xTropics/freeflow/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/0xTropics/freeflow/ci.yml?branch=main&style=flat-square&label=CI" alt="CI status" /></a>
   <a href="https://github.com/0xTropics/freeflow/releases/latest"><img src="https://img.shields.io/github/v/release/0xTropics/freeflow?style=flat-square&color=10b981" alt="Latest release" /></a>
   <img src="https://img.shields.io/badge/Rust-1.88%2B-09090b?style=flat-square&logo=rust&logoColor=white" alt="Rust 1.88+" />
   <img src="https://img.shields.io/badge/Tauri-v2-09090b?style=flat-square&logo=tauri&logoColor=24C8DB" alt="Tauri v2" />
@@ -24,16 +24,16 @@
   <a href="#building-from-source">Build from Source</a>
 </p>
 
-<img src="assets/brand/readme-hero.svg" alt="FreeFlow Desktop Tray Popup, Mac mini Blind Replica, and Android App" width="100%" />
+<img src="assets/brand/readme-hero.svg" alt="FreeFlow Desktop Tray Popup, Always-On Blind Replica, and Android App" width="100%" />
 
 </div>
 
 ---
 
-FreeFlow replaces the **"Signal Note to Self"** workflow with a self-owned, end-to-end encrypted peer-to-peer mesh connecting your **Windows PC**, **Windows Laptop**, **Android Phone**, and an always-on **headless Mac mini** over your private Tailscale network — with zero cloud servers, zero accounts, and zero plaintext exposure on your relay node.
+FreeFlow replaces the **"Signal Note to Self"** workflow with a self-owned, end-to-end encrypted peer-to-peer mesh connecting your **desktop workstations**, **laptops**, **Android devices**, and an optional always-on **headless relay server** (Linux or macOS) over your private Tailscale network — with zero cloud servers, zero accounts, and zero plaintext exposure on your relay node.
 
 > [!IMPORTANT]
-> **Blind Replica Guarantee:** Your always-on Mac mini (`freeflowd`) mirrors signed encrypted events and `1 MiB` BLAKE3 ciphertext chunks 24/7 for offline catch-up, while **never holding vault decryption keys**. Even full disk inspection of the Mac mini reveals only ciphertext envelopes.
+> **Blind Replica Guarantee:** An always-on home server, NAS, or Mac mini running `freeflowd` mirrors signed encrypted events and `1 MiB` BLAKE3 ciphertext chunks 24/7 for offline catch-up, while **never holding vault decryption keys**. Even full disk inspection of the relay host reveals only ciphertext envelopes.
 
 ---
 
@@ -58,7 +58,7 @@ Sending API keys, screenshots, and quick files through a messaging app leaves se
 | Feature | How It Works |
 | --- | --- |
 | **Zero-Cloud QUIC Mesh** | Direct `quinn` QUIC transport over Tailscale with mutual **Ed25519 TLS 1.3** certificate verification against your vault's trusted peer list. |
-| **Blind Replica Relay (`freeflowd`)** | Headless Rust daemon for Mac mini or Linux. Stores ciphertext events and chunks 24/7 so offline laptops and phones catch up instantly, without ever receiving an `EpochKey`. |
+| **Blind Replica Relay (`freeflowd`)** | Headless Rust daemon for Linux or macOS. Stores ciphertext events and chunks 24/7 so offline laptops and phones catch up instantly, without ever receiving an `EpochKey`. |
 | **Application-Layer E2EE** | Every item gets a fresh 256-bit **XChaCha20-Poly1305** DEK sealed to the active `EpochKey`, with **BLAKE3**-verified `1 MiB` blob chunking and AAD binding against reordering or tampering. |
 | **Clipboard Hygiene & Global Hotkey** | Global desktop shortcut (`Ctrl+Shift+C` / `Cmd+Shift+C`), generation-guarded clipboard auto-wipe banner (45s default), and native OS pasteboard history suppression on Windows, macOS, and Android. |
 | **Burn-After-N & TTL Policies** | Keep drops forever by default, or flip on **Burn after 3 copies · 1h TTL** per snippet/file for `.env` secrets, OTPs, and recovery phrases. |
@@ -75,10 +75,10 @@ Every release publishes cross-compiled binaries along with `SHA256SUMS.txt`:
 
 | Target | Artifact | Notes |
 | --- | --- | --- |
-| **Windows PC / Laptop** | `FreeFlow_*.msi` / `FreeFlow_*_x64-setup.exe` | Tauri v2 desktop tray app + global hotkey |
+| **Windows Desktop** | `FreeFlow_*.msi` / `FreeFlow_*_x64-setup.exe` | Tauri v2 desktop tray app + global hotkey |
 | **macOS Desktop** | `FreeFlow_*.dmg` | Tauri v2 desktop tray app for macOS |
-| **Mac mini (`freeflowd`)** | `freeflowd-macos-arm64.tar.gz` | Headless Blind Replica daemon + `deploy/macos/` templates |
-| **Linux (`freeflowd`)** | `freeflowd-linux-x86_64.tar.gz` | Headless Blind Replica daemon for x86_64 Linux |
+| **macOS Server (`freeflowd`)** | `freeflowd-macos-arm64.tar.gz` | Headless Blind Replica daemon (arm64) + `deploy/macos/` templates |
+| **Linux Server (`freeflowd`)** | `freeflowd-linux-x86_64.tar.gz` | Headless Blind Replica daemon (x86_64) |
 | **Android Phone** | `freeflow-android-debug.apk` | Kotlin + Compose app with Share Sheet & QR scanner |
 
 ```bash
@@ -86,21 +86,21 @@ Every release publishes cross-compiled binaries along with `SHA256SUMS.txt`:
 sha256sum -c SHA256SUMS.txt
 ```
 
-### 2. Wire Up Your 4-Device Mesh
+### 2. Wire Up Your Mesh
 
-1. **Windows PC (Vault Creator):** Install the `.msi` or `.exe`, launch **FreeFlow**, enter a device name and your Tailscale IPv4 (`tailscale ip -4`), click **New Vault**, and store the generated **42-character checksummed Recovery Key** offline.
-2. **Mac mini (Always-On Blind Replica):** Extract `freeflowd-macos-arm64.tar.gz`, open **Devices** in your Desktop app to generate a **Blind Replica** pairing offer, and pair over SSH:
+1. **Primary Desktop (Vault Creator):** Install the Windows `.msi`/`.exe` or macOS `.dmg`, launch **FreeFlow**, enter a device name and your Tailscale IPv4 (`tailscale ip -4`), click **New Vault**, and store the generated **42-character checksummed Recovery Key** offline.
+2. **Always-On Blind Replica (Optional — Linux or macOS):** Extract `freeflowd` on your always-on host, open **Devices** in your Desktop app to generate a **Blind Replica** pairing offer, and pair over SSH:
    ```bash
    TAILSCALE_IP=$(tailscale ip -4 | head -n 1)
    sudo install -m 0755 freeflowd /usr/local/bin/freeflowd
-   freeflowd pair --name "MacMini" --bind 0.0.0.0:4433 --advertise-addr "${TAILSCALE_IP}:4433" --offer -
+   freeflowd pair --name "HomeServer" --bind 0.0.0.0:4433 --advertise-addr "${TAILSCALE_IP}:4433" --offer -
    ```
-   Paste the JSON offer, press `Enter`, then `Ctrl+D`, confirm the 6-digit SAS code (`Role: BlindReplica`), and install as a boot-time `launchd` daemon using [deploy/macos/README.md](deploy/macos/README.md).
-3. **Windows Laptop (Trusted Desktop):** Install the desktop app, pick **Join Vault**, and paste a **Trusted Device** pairing offer generated from your PC.
+   Paste the JSON offer, press `Enter`, then `Ctrl+D`, and verify the 6-digit SAS code (`Role: BlindReplica`). On macOS, install as a boot-time `launchd` daemon using [deploy/macos/README.md](deploy/macos/README.md).
+3. **Additional Desktops (Trusted Peers):** Install the desktop app on your other machines, pick **Join Vault**, and paste a **Trusted Device** pairing offer generated from an existing trusted peer.
 4. **Android Phone (On-Demand Mobile):** Sideload `freeflow-android-debug.apk`, tap **Scan Pairing QR Code**, verify the 6-digit SAS code, and push text or media from any app via the **Android Share Sheet**.
 
 > [!TIP]
-> Running on headless Linux instead of macOS? `freeflowd` uses the exact same `init` / `pair` / `run` / `status` CLI commands on Linux x86_64.
+> On Linux servers, run `freeflowd --data-dir /var/lib/freeflow run` under `systemd`; on macOS servers, use [deploy/macos/install-launchd.sh](deploy/macos/install-launchd.sh).
 
 ---
 
@@ -108,10 +108,10 @@ sha256sum -c SHA256SUMS.txt
 
 ```mermaid
 flowchart LR
-    WinPC["Windows PC\nTauri v2 · Full Replica\n(TrustedPeer)"] <-->|"QUIC + Mutual Ed25519 TLS 1.3\n+ XChaCha20 E2EE"| Mini["Mac mini\nfreeflowd · Blind Replica\n(Zero Vault Keys)"]
-    WinLap["Windows Laptop\nTauri v2 · Full Replica\n(TrustedPeer)"] <-->|"QUIC + E2EE"| Mini
-    WinPC <-->|"Direct P2P\nwhen both online"| WinLap
-    Android["Android Phone\nKotlin/Compose · On-Demand\n(TrustedPeer)"] <-->|"QUIC + E2EE"| Mini
+    DesktopA["Desktop A\nTauri v2 · Full Replica\n(TrustedPeer)"] <-->|"QUIC + Mutual Ed25519 TLS 1.3\n+ XChaCha20 E2EE"| Relay["Home Server\nfreeflowd · Blind Replica\n(Zero Vault Keys)"]
+    DesktopB["Desktop B\nTauri v2 · Full Replica\n(TrustedPeer)"] <-->|"QUIC + E2EE"| Relay
+    DesktopA <-->|"Direct P2P\nwhen both online"| DesktopB
+    Android["Android Phone\nKotlin/Compose · On-Demand\n(TrustedPeer)"] <-->|"QUIC + E2EE"| Relay
 ```
 
 Every mutation across the mesh is an Ed25519-signed `SignedEvent` serialized canonically with `postcard` into a local SQLite WAL event log (`events`), converging deterministically via a CRDT-like state machine:
@@ -216,7 +216,7 @@ cargo ndk -t arm64-v8a -t armeabi-v7a -t x86_64 -o apps/android/app/src/main/jni
 cd apps/android && gradle assembleDebug
 ```
 
-For headless Mac mini `launchd` installation instructions, see [deploy/macos/README.md](deploy/macos/README.md). For Android-specific setup, see [apps/android/README.md](apps/android/README.md).
+For headless macOS `launchd` installation instructions, see [deploy/macos/README.md](deploy/macos/README.md). For Android-specific setup, see [apps/android/README.md](apps/android/README.md).
 
 </details>
 

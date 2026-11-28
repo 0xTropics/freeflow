@@ -146,7 +146,7 @@ export function OnboardingView({
           <input
             value={deviceName}
             onChange={(e) => setDeviceName(e.target.value)}
-            placeholder="e.g. Windows PC"
+            placeholder="e.g. Workstation"
             className="w-full px-3 py-2 rounded-lg bg-[#121215] border border-white/[0.08] text-xs text-zinc-100 focus:outline-none focus:border-emerald-500/60"
           />
         </div>

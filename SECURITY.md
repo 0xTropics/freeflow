@@ -16,7 +16,7 @@ FreeFlow uses **defense-in-depth**: Tailscale WireGuard provides private network
 ## Security Boundaries
 
 ### 1. Blind Replica Isolation
-A node paired with `PairingRole::BlindReplica` (such as an always-on headless Mac mini) stores signed event envelopes and encrypted 1 MiB chunk files for offline catch-up:
+A node paired with `PairingRole::BlindReplica` (such as an always-on headless Linux or macOS server) stores signed event envelopes and encrypted 1 MiB chunk files for offline catch-up:
 - **Zero vault keys:** `PeerAdded` for a `BlindReplica` is validated to carry `sealed_epoch_key = None`, and `Storage::store_epoch_key` refuses to persist keys if `role == BlindReplica`.
 - **Encrypted metadata:** Filenames, MIME types, text bodies, and thumbnails live inside `enc_metadata` ciphertext, unreadable to a Blind Replica.
 - **Read-only enforcement:** Trusted peers reject any vault mutation (`ItemCreated`, `PeerAdded`, `PeerRevoked`, `CopyRecorded`, `ItemDeleted`) signed by a `BlindReplica`; only `PeerAddressAnnounced` is accepted.

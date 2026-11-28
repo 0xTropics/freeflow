@@ -1,10 +1,10 @@
-# Deploying `freeflowd` on a Headless Mac mini (Blind Replica)
+# Deploying `freeflowd` on Headless macOS (Blind Replica)
 
-Running `freeflowd` in **Blind Replica Mode** keeps your Mac mini synced 24/7 over Tailscale so offline devices (laptop/phone) always catch up, while ensuring **zero vault decryption keys** ever touch the Mac mini's disk or memory.
+Running `freeflowd` in **Blind Replica Mode** keeps an always-on macOS host (e.g., a headless Mac mini) synced 24/7 over Tailscale so offline devices always catch up, while ensuring **zero vault decryption keys** ever touch its disk or memory.
 
 ## 1. Build & Install `freeflowd`
 
-On the Mac mini (over SSH):
+On your macOS host (over SSH):
 
 ```bash
 cargo build --release -p freeflow-daemon
@@ -13,18 +13,18 @@ sudo install -m 0755 target/release/freeflowd /usr/local/bin/freeflowd
 
 ## 2. Pair as a Blind Replica
 
-On an existing Trusted device (e.g., Windows PC), generate a Blind Replica pairing offer:
+On an existing Trusted device (e.g., your primary desktop), generate a Blind Replica pairing offer:
 
 ```bash
-freeflowd serve-offer --role blind-replica --advertise-addr <PC_TAILSCALE_IP>:4433
+freeflowd serve-offer --role blind-replica --advertise-addr <DESKTOP_TAILSCALE_IP>:4433
 ```
 
-Copy the printed JSON offer, then run on the Mac mini:
+Copy the printed JSON offer, then run on the macOS host:
 
 ```bash
 TAILSCALE_IP=$(tailscale ip -4 | head -n 1)
 freeflowd pair \
-  --name "MacMini" \
+  --name "HomeServer" \
   --bind 0.0.0.0:4433 \
   --advertise-addr "${TAILSCALE_IP}:4433" \
   --offer -
@@ -40,7 +40,7 @@ For headless boot-time operation (even when no monitor is attached and nobody is
 sudo ./deploy/macos/install-launchd.sh --system --tailscale-ip "$(tailscale ip -4 | head -n 1)" --data-dir "/var/lib/freeflow"
 ```
 
-Or for a per-user `LaunchAgent` (if the Mac mini auto-logs in):
+Or for a per-user `LaunchAgent` (if the host auto-logs in):
 
 ```bash
 ./deploy/macos/install-launchd.sh --tailscale-ip "$(tailscale ip -4 | head -n 1)"
