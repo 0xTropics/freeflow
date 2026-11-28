@@ -24,8 +24,9 @@ use uuid::Uuid;
 
 use crate::error::CoreError;
 use crate::model::{
-    CopyOutcome, EventPayload, EventSignature, FeedItemView, ItemKind, ItemMetadata, PeerRecord,
-    PeerRole, RetentionPolicy, SignedEvent, StorageStats, SyncPolicy,
+    CopyOutcome, EventPayload, EventSignature, FeedItemView, ItemKind, ItemMetadata,
+    NodeStatusSnapshot, PeerRecord, PeerRole, RetentionPolicy, SignedEvent, StorageStats,
+    SyncPolicy,
 };
 use crate::state::{EVENT_SIGNATURE_DOMAIN, apply_event};
 use crate::storage::Storage;
@@ -44,6 +45,7 @@ struct NodeInner {
     sync_policy: SyncPolicy,
     endpoint: Endpoint,
     local_addr: SocketAddr,
+    advertise_addrs: Vec<String>,
     auth_registry: Arc<RwLock<PeerAuthRegistry>>,
     connections: AsyncMutex<HashMap<DeviceId, Vec<Connection>>>,
     accept_task: Mutex<Option<JoinHandle<()>>>,
@@ -55,6 +57,17 @@ impl FreeFlowNode {
         data_dir: &Path,
         device_name: impl Into<String>,
         bind_addr: SocketAddr,
+        sync_policy: SyncPolicy,
+    ) -> Result<(Self, RecoveryKey), CoreError> {
+        Self::init_vault_with_addrs(data_dir, device_name, bind_addr, None, sync_policy).await
+    }
+
+    /// Creates a new encrypted vault while advertising explicit mesh addresses (e.g. Tailscale IP).
+    pub async fn init_vault_with_addrs(
+        data_dir: &Path,
+        device_name: impl Into<String>,
+        bind_addr: SocketAddr,
+        advertise_addrs: Option<Vec<String>>,
         sync_policy: SyncPolicy,
     ) -> Result<(Self, RecoveryKey), CoreError> {
         let device_name = device_name.into();
@@ -70,6 +83,7 @@ impl FreeFlowNode {
         let local_addr = endpoint
             .local_addr()
             .map_err(|e| CoreError::Transport(e.to_string()))?;
+        let advertised = resolve_advertise_addrs(local_addr, advertise_addrs);
 
         let storage = Storage::init_new(
             data_dir,
@@ -84,14 +98,21 @@ impl FreeFlowNode {
         let init_payload = EventPayload::VaultInitialized {
             admin_identity: storage.keypair().public_identity(),
             admin_name: device_name,
-            admin_addrs: vec![local_addr.to_string()],
+            admin_addrs: advertised.clone(),
             recovery_backup,
         };
         let event = build_signed_event(&storage, init_payload)?;
         apply_event(&storage, &event, unix_now())?;
         refresh_auth_registry(&storage, &auth_registry)?;
 
-        let node = Self::spawn_with(storage, sync_policy, endpoint, local_addr, auth_registry);
+        let node = Self::spawn_with(
+            storage,
+            sync_policy,
+            endpoint,
+            local_addr,
+            advertised,
+            auth_registry,
+        );
         Ok((node, recovery_key))
     }
 
@@ -99,6 +120,16 @@ impl FreeFlowNode {
     pub async fn open(
         data_dir: &Path,
         bind_addr: SocketAddr,
+        sync_policy: SyncPolicy,
+    ) -> Result<Self, CoreError> {
+        Self::open_with_addrs(data_dir, bind_addr, None, sync_policy).await
+    }
+
+    /// Re-opens an existing FreeFlow node while advertising explicit mesh addresses.
+    pub async fn open_with_addrs(
+        data_dir: &Path,
+        bind_addr: SocketAddr,
+        advertise_addrs: Option<Vec<String>>,
         sync_policy: SyncPolicy,
     ) -> Result<Self, CoreError> {
         let storage = Storage::open_existing(data_dir)?;
@@ -110,12 +141,34 @@ impl FreeFlowNode {
         let local_addr = endpoint
             .local_addr()
             .map_err(|e| CoreError::Transport(e.to_string()))?;
+        let advertised = resolve_advertise_addrs(local_addr, advertise_addrs);
 
-        let node = Self::spawn_with(storage, sync_policy, endpoint, local_addr, auth_registry);
+        let node = Self::spawn_with(
+            storage,
+            sync_policy,
+            endpoint,
+            local_addr,
+            advertised,
+            auth_registry,
+        );
 
         // Announce updated socket address to the mesh (permitted for both Trusted and BlindReplica).
         let _ = node.announce_local_address().await;
         Ok(node)
+    }
+
+    /// Reads node identity, peers, and storage stats from disk without binding a QUIC port.
+    /// Safe to call concurrently while a daemon (`freeflowd run`) is active.
+    pub fn inspect_offline(data_dir: &Path) -> Result<NodeStatusSnapshot, CoreError> {
+        let storage = Storage::open_existing(data_dir)?;
+        Ok(NodeStatusSnapshot {
+            vault_id: storage.vault_id(),
+            device_id: storage.device_id(),
+            role: storage.role(),
+            current_epoch: storage.current_epoch()?,
+            peers: storage.list_peers()?,
+            storage: storage.storage_stats()?,
+        })
     }
 
     /// Pairs a new device (Trusted Peer or Blind Replica) to an existing vault using a QR offer.
@@ -124,6 +177,19 @@ impl FreeFlowNode {
         data_dir: &Path,
         device_name: impl Into<String>,
         bind_addr: SocketAddr,
+        sync_policy: SyncPolicy,
+        offer: &PairingPayload,
+    ) -> Result<(Self, String), CoreError> {
+        Self::pair_with_offer_and_addrs(data_dir, device_name, bind_addr, None, sync_policy, offer)
+            .await
+    }
+
+    /// Pairs a new device using a QR offer while advertising explicit mesh addresses.
+    pub async fn pair_with_offer_and_addrs(
+        data_dir: &Path,
+        device_name: impl Into<String>,
+        bind_addr: SocketAddr,
+        advertise_addrs: Option<Vec<String>>,
         sync_policy: SyncPolicy,
         offer: &PairingPayload,
     ) -> Result<(Self, String), CoreError> {
@@ -147,6 +213,7 @@ impl FreeFlowNode {
         let local_addr = endpoint
             .local_addr()
             .map_err(|e| CoreError::Transport(e.to_string()))?;
+        let advertised = resolve_advertise_addrs(local_addr, advertise_addrs);
 
         let mut last_err = None;
         let mut conn_opt = None;
@@ -174,7 +241,7 @@ impl FreeFlowNode {
             joiner_device_id: keypair.device_id(),
             joiner_x25519_pk: keypair.x25519_public_bytes(),
             display_name: device_name.clone(),
-            listen_addr: local_addr.to_string(),
+            listen_addr: advertised[0].clone(),
         };
         write_frame(&mut send, &req).await?;
         let resp: WireResponse = read_frame(&mut recv).await?;
@@ -236,7 +303,14 @@ impl FreeFlowNode {
         }
         refresh_auth_registry(&storage, &auth_registry)?;
 
-        let node = Self::spawn_with(storage, sync_policy, endpoint, local_addr, auth_registry);
+        let node = Self::spawn_with(
+            storage,
+            sync_policy,
+            endpoint,
+            local_addr,
+            advertised,
+            auth_registry,
+        );
         node.register_connection(offer.host_device_id, conn.clone())
             .await;
         {
@@ -253,6 +327,10 @@ impl FreeFlowNode {
 
     pub fn local_addr(&self) -> SocketAddr {
         self.inner.local_addr
+    }
+
+    pub fn advertise_addrs(&self) -> &[String] {
+        &self.inner.advertise_addrs
     }
 
     pub fn device_id(&self) -> DeviceId {
@@ -309,7 +387,7 @@ impl FreeFlowNode {
             vault_id: storage.vault_id(),
             host_device_id: storage.device_id(),
             host_x25519_pk: storage.keypair().x25519_public_bytes(),
-            host_addrs: vec![self.inner.local_addr.to_string()],
+            host_addrs: self.inner.advertise_addrs.clone(),
             token,
             role,
             expires_at_unix,
@@ -708,7 +786,7 @@ impl FreeFlowNode {
             let ev = build_signed_event(
                 &storage,
                 EventPayload::PeerAddressAnnounced {
-                    addrs: vec![self.inner.local_addr.to_string()],
+                    addrs: self.inner.advertise_addrs.clone(),
                 },
             )?;
             apply_event(&storage, &ev, now)?;
@@ -759,6 +837,7 @@ impl FreeFlowNode {
         sync_policy: SyncPolicy,
         endpoint: Endpoint,
         local_addr: SocketAddr,
+        advertise_addrs: Vec<String>,
         auth_registry: Arc<RwLock<PeerAuthRegistry>>,
     ) -> Self {
         let inner = Arc::new(NodeInner {
@@ -766,6 +845,7 @@ impl FreeFlowNode {
             sync_policy,
             endpoint: endpoint.clone(),
             local_addr,
+            advertise_addrs,
             auth_registry,
             connections: AsyncMutex::new(HashMap::new()),
             accept_task: Mutex::new(None),
@@ -1381,6 +1461,23 @@ fn read_exact_or_eof(file: &mut File, buf: &mut [u8]) -> Result<usize, std::io::
         total += n;
     }
     Ok(total)
+}
+
+pub(crate) fn resolve_advertise_addrs(
+    local_addr: SocketAddr,
+    advertise_addrs: Option<Vec<String>>,
+) -> Vec<String> {
+    let filtered: Vec<String> = advertise_addrs
+        .unwrap_or_default()
+        .into_iter()
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .collect();
+    if filtered.is_empty() {
+        vec![local_addr.to_string()]
+    } else {
+        filtered
+    }
 }
 
 pub(crate) fn unix_now() -> i64 {

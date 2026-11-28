@@ -278,3 +278,13 @@ pub struct StorageStats {
     pub local_blob_bytes: u64,
     pub event_count: u64,
 }
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct NodeStatusSnapshot {
+    pub vault_id: VaultId,
+    pub device_id: DeviceId,
+    pub role: PeerRole,
+    pub current_epoch: u64,
+    pub peers: Vec<PeerRecord>,
+    pub storage: StorageStats,
+}

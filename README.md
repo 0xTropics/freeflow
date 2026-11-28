@@ -25,14 +25,16 @@ flowchart LR
 
 - `crates/freeflow-crypto` — Audited cryptographic primitives (`ed25519-dalek`, `x25519-dalek`, `chacha20poly1305`, `blake3`, `argon2`, `zeroize`).
 - `crates/freeflow-core` — Encrypted SQLite event log, Burn-after-N CRDT state machine, tiered chunk store, QUIC P2P mesh, QR pairing, and revocation.
+- `crates/freeflow-daemon` — Headless `freeflowd` daemon & CLI (always-on Blind Replica, pairing, live-safe `status`, TTL sweeping).
+- `deploy/macos` — `launchd` plist template, installer script, and headless Mac mini setup guide.
 - `docs/ARCHITECTURE.md` — Deep dive into the event log, crypto envelopes, and mesh protocol.
 - `SECURITY.md` — Threat model, security boundaries, and distributed-systems caveats.
 
 ## Project Status
 
 - **Phase 1 (Complete):** Core cryptography (`freeflow-crypto`), P2P mesh engine (`freeflow-core`), Blind Replica isolation, tiered sync, Burn-after-3, revocation, and multi-node QUIC integration test suite.
+- **Phase 2 (Complete):** Headless `freeflowd` daemon (`freeflow-daemon`), read-only live `status`, advertised Tailscale addressing, macOS `launchd` templates, and live binary E2E tests.
 - **Upcoming Phases:**
-  - Phase 2: Headless `freeflowd` daemon + `launchd` service for Mac mini.
   - Phase 3: Tauri v2 desktop tray/menu-bar app (Windows & macOS) with global hotkeys and OS clipboard-history suppression.
   - Phase 4: Kotlin/Jetpack Compose Android app with Share Sheet integration via UniFFI.
   - Phase 5: GitHub Actions multi-OS CI & Release builds.
