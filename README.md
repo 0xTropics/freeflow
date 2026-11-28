@@ -30,7 +30,7 @@
 
 ---
 
-FreeFlow replaces the **"Signal Note to Self"** workflow with a self-owned, end-to-end encrypted peer-to-peer mesh connecting your **desktop workstations**, **laptops**, **Android devices**, and an optional always-on **headless relay server** (Linux or macOS) over your private Tailscale network — with zero cloud servers, zero accounts, and zero plaintext exposure on your relay node.
+FreeFlow replaces ad-hoc self-messaging, email drafts, and cloud clipboard tools with a self-owned, end-to-end encrypted peer-to-peer mesh connecting your **desktop workstations**, **laptops**, **Android devices**, and an optional always-on **headless relay server** (Linux or macOS) over your private Tailscale network — with zero cloud servers, zero accounts, and zero plaintext exposure on your relay node.
 
 > [!IMPORTANT]
 > **Blind Replica Guarantee:** An always-on home server, NAS, or Mac mini running `freeflowd` mirrors signed encrypted events and `1 MiB` BLAKE3 ciphertext chunks 24/7 for offline catch-up, while **never holding vault decryption keys**. Even full disk inspection of the relay host reveals only ciphertext envelopes.
