@@ -222,15 +222,6 @@ For headless macOS `launchd` installation instructions, see [deploy/macos/README
 
 ---
 
-## Roadmap
-
-- [x] Core E2EE QUIC P2P mesh, Blind Replica mode, Burn-after-N copies, and Epoch revocation
-- [x] Tauri v2 Desktop tray app (Windows & macOS) + native Kotlin/Compose Android app
-- [x] Inline encrypted JPEG image thumbnails + Obsidian & Mint UI with local Inter & JetBrains Mono
-- [ ] Encrypted local full-text search index over snippets and filenames
-- [ ] Inline syntax-highlighted `.env` / code previews
-- [ ] Standalone CLI send/receive companion (`freeflow send --burn 5m`)
-
 ## Contributing & License
 
 Pull requests and security reports are welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines and [SECURITY.md](SECURITY.md) for reporting vulnerabilities.
